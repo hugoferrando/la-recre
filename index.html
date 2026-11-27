@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Caviardé</title>
-<meta name="description" content="Jeu façon Pédantix rejouable à l'infini : retrouvez le titre d'un vrai article Wikipédia caché, mot par mot.">
+<title>La Récré</title>
+<meta name="description" content="La Récré : des jeux gratuits pour tous les jours. Article caché, chaud-froid, lettres, juste prix, logos, pendu, morpion, puissance 4 et bataille navale.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Caviardé">
+<meta name="apple-mobile-web-app-title" content="La Récré">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -427,7 +427,7 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="mark" aria-label="Caviardé">CAVI<span class="redact">ARDÉ</span></div>
+    <div class="mark" aria-label="La Récré">LA <span class="redact">RÉCRÉ</span></div>
     <div class="games" role="group" aria-label="Jeu">
       <button type="button" data-g="article" aria-pressed="false">Article</button>
       <button type="button" data-g="chaud" aria-pressed="false">Chaud-froid</button>
@@ -1090,8 +1090,8 @@ async function shareResult(){
   const bar="▰".repeat(Math.round(pct/10))+"▱".repeat(10-Math.round(pct/10));
   const d=ST.article.daily;
   let txt = d
-    ? (ST.won?`J'ai trouvé le Caviardé du jour n°${d.n} en ${plural(g,"coup")} !`:`Le Caviardé du jour n°${d.n} m'a eu après ${plural(g,"coup")}.`)
-    : (ST.won?`J'ai trouvé un article Caviardé en ${plural(g,"coup")}. Tu fais mieux ?`:`J'ai séché sur un article Caviardé après ${plural(g,"coup")}.`);
+    ? (ST.won?`J'ai trouvé l'article du jour n°${d.n} de La Récré en ${plural(g,"coup")} !`:`L'article du jour n°${d.n} de La Récré m'a eu après ${plural(g,"coup")}.`)
+    : (ST.won?`J'ai trouvé un article de La Récré en ${plural(g,"coup")}. Tu fais mieux ?`:`J'ai séché sur un article de La Récré après ${plural(g,"coup")}.`);
   const nh=ST.guesses.filter(x=>x.hint).length;
   if(nh) txt += ` (dont ${plural(nh,"indice")})`;
   txt += `\nTexte révélé : ${bar} ${pct} %\n${url}`;

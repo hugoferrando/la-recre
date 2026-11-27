@@ -1,7 +1,7 @@
 {
-  "name": "Caviardé",
-  "short_name": "Caviardé",
-  "description": "Jeux de mots gratuits : article caché, chaud-froid et lettres, avec un défi par jour.",
+  "name": "La Récré",
+  "short_name": "La Récré",
+  "description": "Des jeux gratuits pour tous les jours : jeux de mots, juste prix, logos, pendu, morpion, puissance 4 et bataille navale.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
