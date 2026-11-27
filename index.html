@@ -370,6 +370,58 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 .pdwrong{text-align:center;font:500 .95rem var(--f-num);color:var(--ink-2);min-height:1.2em;letter-spacing:.12em}
 .pdwrong s{color:var(--heat3);text-decoration:none}
 @media (prefers-reduced-motion:reduce){.pddraw [data-p].on{transition:none}}
+
+/* Jeux de plateau */
+.bgwrap{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;padding-block:20px 56px}
+.bgwrap>*{width:100%;max-width:34rem}
+.bgopts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.bgopts .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.bgfb{text-align:center;font-size:1.05rem;min-height:1.5em}
+.bgfb b{font-weight:600}
+.bgnote{text-align:center}
+.seg button:disabled{opacity:.4;cursor:default}
+/* Morpion */
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:20rem;aspect-ratio:1}
+.ttt button{aspect-ratio:1;border:2px solid var(--ink);border-radius:12px;background:var(--surface);font:800 clamp(2.4rem,14vw,4rem)/1 var(--f-mark);color:var(--ink);cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.ttt button.x{color:var(--pen)}
+.ttt button.o{color:var(--heat3)}
+.ttt button.win{background:color-mix(in srgb,var(--ok) 22%,var(--surface));border-color:var(--ok)}
+.ttt button:disabled{cursor:default}
+/* Puissance 4 */
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:8px;border-radius:14px;background:var(--pen);max-width:30rem;touch-action:manipulation;overflow:hidden}
+.c4 .cell{aspect-ratio:1;border-radius:50%;background:var(--paper);border:0;padding:0;cursor:pointer;position:relative}
+.c4 .cell.r{background:#E23B2E}
+.c4 .cell.y{background:#F5C451}
+.c4 .cell.win{box-shadow:0 0 0 4px var(--paper) inset, 0 0 0 3px var(--ok)}
+.c4 .cell.drop{animation:c4drop .35s cubic-bezier(.5,0,.75,1)}
+@keyframes c4drop{from{transform:translateY(calc(var(--d,1) * -110%))}to{transform:none}}
+.c4.locked .cell{cursor:default}
+.c4 .cell:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.tok{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-.1em;margin-right:.25em}
+.tok.r{background:#E23B2E}.tok.y{background:#F5C451}
+/* Bataille navale */
+.navwrap>.navgrids{max-width:60rem}
+.navgrids{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media (min-width:820px){.navgrids{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}}
+.navside h3{margin:0 0 8px;font:600 1rem var(--f-ui);display:flex;justify-content:space-between;align-items:baseline}
+.navside h3 span{font:500 .8rem var(--f-num);color:var(--ink-2)}
+.sea{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:4px;border-radius:10px;background:color-mix(in srgb,#2A6FB0 70%,var(--ink));touch-action:manipulation}
+.sea .sq{aspect-ratio:1;border:0;padding:0;border-radius:3px;background:#5B9BD5;display:grid;place-items:center;font:700 clamp(.7rem,3vw,1rem)/1 var(--f-ui);color:#FFFFFF}
+.sea .sq.ship{background:#56606A}
+.sea .sq.miss{background:#9CC3E6}
+.sea .sq.miss::after{content:"";width:28%;height:28%;border-radius:50%;background:#2A4F72}
+.sea .sq.hit{background:#E8743B}
+.sea .sq.hit::after{content:"✕"}
+.sea .sq.sunk{background:#8E2F1C}
+.sea .sq.sunk::after{content:"✕"}
+#nvEnemy .sq{cursor:crosshair}
+#nvEnemy.locked .sq{cursor:default}
+#nvEnemy .sq:not(.miss):not(.hit):not(.sunk):hover{background:#7DB3E2}
+.mine .sea{max-width:24rem}
+@media (max-width:819px){.mine .sea{max-width:16rem;margin-inline:auto}}
+.fleet{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.88rem;color:var(--ink-2)}
+.fleet li.sunk{text-decoration:line-through;color:var(--heat3)}
+@media (prefers-reduced-motion:reduce){.c4 .cell.drop{animation:none}}
 </style>
 </head>
 <body>
@@ -383,6 +435,9 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
       <button type="button" data-g="prix" aria-pressed="false">Juste prix</button>
       <button type="button" data-g="logos" aria-pressed="false">Logos</button>
       <button type="button" data-g="pendu" aria-pressed="false">Pendu</button>
+      <button type="button" data-g="morpion" aria-pressed="false">Morpion</button>
+      <button type="button" data-g="p4" aria-pressed="false">Puissance 4</button>
+      <button type="button" data-g="navale" aria-pressed="false">Bataille navale</button>
     </div>
     <div class="modes" role="group" aria-label="Mode de jeu">
       <button type="button" id="mDaily" aria-pressed="false">Du jour</button>
@@ -562,6 +617,75 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 </main>
 
 
+
+
+<main class="wrap bgwrap" id="morpionMain" hidden>
+  <div class="bgopts">
+    <div class="seg" id="moMode" role="group" aria-label="Adversaire"><button type="button" data-v="ia">Contre l'ordinateur</button><button type="button" data-v="2p">À deux</button></div>
+    <div class="seg" id="moLvl" role="group" aria-label="Niveau"><button type="button" data-v="1">Facile</button><button type="button" data-v="2">Moyen</button><button type="button" data-v="3">Imbattable</button></div>
+  </div>
+  <div class="fb bgfb" id="moFb" aria-live="polite"></div>
+  <div class="ttt" id="moBoard" role="grid" aria-label="Grille du morpion"></div>
+  <div class="lgactions"><button class="btn primary" type="button" id="moNew">Nouvelle partie</button></div>
+  <section class="sec pstats">
+    <h2><span>Contre l'ordinateur</span></h2>
+    <dl class="stats stats4">
+      <div><dt>Victoires</dt><dd id="moW">0</dd></div>
+      <div><dt>Défaites</dt><dd id="moL">0</dd></div>
+      <div><dt>Nuls</dt><dd id="moD">0</dd></div>
+      <div><dt>Série de victoires</dt><dd id="moS">0</dd></div>
+    </dl>
+  </section>
+</main>
+
+<main class="wrap bgwrap" id="p4Main" hidden>
+  <div class="bgopts">
+    <div class="seg" id="p4Mode" role="group" aria-label="Adversaire"><button type="button" data-v="ia">Contre l'ordinateur</button><button type="button" data-v="2p">À deux</button></div>
+    <div class="seg" id="p4Lvl" role="group" aria-label="Niveau"><button type="button" data-v="1">Facile</button><button type="button" data-v="2">Moyen</button><button type="button" data-v="3">Difficile</button></div>
+  </div>
+  <div class="fb bgfb" id="p4Fb" aria-live="polite"></div>
+  <div class="c4" id="p4Board" role="grid" aria-label="Grille du puissance 4"></div>
+  <div class="lgactions"><button class="btn primary" type="button" id="p4New">Nouvelle partie</button></div>
+  <p class="note bgnote">Touchez une colonne pour y lâcher un jeton. Sur ordinateur, les touches 1 à 7 marchent aussi.</p>
+  <section class="sec pstats">
+    <h2><span>Contre l'ordinateur</span></h2>
+    <dl class="stats stats4">
+      <div><dt>Victoires</dt><dd id="p4W">0</dd></div>
+      <div><dt>Défaites</dt><dd id="p4L">0</dd></div>
+      <div><dt>Nuls</dt><dd id="p4D">0</dd></div>
+      <div><dt>Série de victoires</dt><dd id="p4S">0</dd></div>
+    </dl>
+  </section>
+</main>
+
+<main class="wrap bgwrap navwrap" id="navaleMain" hidden>
+  <div class="bgopts">
+    <div class="seg" id="nvLvl" role="group" aria-label="Niveau"><button type="button" data-v="1">Facile</button><button type="button" data-v="2">Normal</button><button type="button" data-v="3">Difficile</button></div>
+  </div>
+  <div class="fb bgfb" id="nvFb" aria-live="polite"></div>
+  <div class="navgrids">
+    <section class="navside">
+      <h3>Flotte ennemie <span id="nvEnemyLeft"></span></h3>
+      <div class="sea" id="nvEnemy" aria-label="Grille ennemie"></div>
+      <ul class="fleet" id="nvEnemyFleet"></ul>
+    </section>
+    <section class="navside mine">
+      <h3>Votre flotte <span id="nvMyLeft"></span></h3>
+      <div class="sea" id="nvMine" aria-label="Votre grille"></div>
+      <div class="lgactions" id="nvPlaceBar"><button class="btn" type="button" id="nvShuffle">Replacer mes bateaux</button><button class="btn primary" type="button" id="nvStart">Commencer</button></div>
+    </section>
+  </div>
+  <div class="lgactions"><button class="btn primary" type="button" id="nvNew" hidden>Nouvelle partie</button></div>
+  <p class="note bgnote">Cinq bateaux chacun : porte-avions (5 cases), croiseur (4), contre-torpilleur (3), sous-marin (3) et torpilleur (2). Ils ne se touchent pas. Chacun tire à son tour ; le premier qui coule toute la flotte adverse gagne.</p>
+  <section class="sec pstats">
+    <h2><span>Contre l'ordinateur</span></h2>
+    <dl class="stats stats4">
+      <div><dt>Victoires</dt><dd id="nvW">0</dd></div>
+      <div><dt>Défaites</dt><dd id="nvL">0</dd></div>
+      <div><dt>Série de victoires</dt><dd id="nvS">0</dd></div>
+    </dl>
+  </section>
+</main>
 
 <main class="wrap pdwrap" id="penduMain" hidden>
   <div id="pdBanner" hidden></div>
@@ -858,7 +982,7 @@ async function loadDaily(){
   startArticle(art);
   if(offline) feedback('<span class="warnline">Wikipédia est injoignable : l\'article du jour de secours est affiché. Rechargez la page plus tard pour le vrai.</span>');
 }
-const GAMES=["article","chaud","lettres","prix","logos","pendu"];
+const GAMES=["article","chaud","lettres","prix","logos","pendu","morpion","p4","navale"];
 let GAME = GAMES.includes(lsGet("caviarde.jeu","article")) ? lsGet("caviarde.jeu","article") : "article";
 const playKey = g => g==="article" ? "caviarde.play" : "caviarde.play."+g;
 const PLAYS = Object.fromEntries(GAMES.map(g=>[g, lsGet(playKey(g),"daily")==="free"?"free":"daily"]));
@@ -873,8 +997,12 @@ function boot(){
   $("prixMain").hidden = GAME!=="prix";
   $("logosMain").hidden = GAME!=="logos";
   $("penduMain").hidden = GAME!=="pendu";
+  $("morpionMain").hidden = GAME!=="morpion";
+  $("p4Main").hidden = GAME!=="p4";
+  $("navaleMain").hidden = GAME!=="navale";
+  document.querySelector(".top .modes").hidden = BOARD_GAMES.includes(GAME);
   $("skip").hidden = GAME!=="article" || !ST || ST.done;
-  if(GAME==="article") bootArticle(); else if(GAME==="chaud") Chaud.boot(); else if(GAME==="prix") Prix.boot(); else if(GAME==="logos") Logos.boot(); else if(GAME==="pendu") Pendu.boot(); else Lettres.boot();
+  if(GAME==="article") bootArticle(); else if(GAME==="chaud") Chaud.boot(); else if(GAME==="prix") Prix.boot(); else if(GAME==="logos") Logos.boot(); else if(GAME==="pendu") Pendu.boot(); else if(GAME==="morpion") Morpion.boot(); else if(GAME==="p4") P4.boot(); else if(GAME==="navale") Navale.boot(); else Lettres.boot();
 }
 function bootArticle(){
   $("srcSec").hidden = PLAYS.article==="daily";
@@ -2774,6 +2902,359 @@ document.addEventListener("keydown",e=>{
   if(GAME!=="pendu" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea")) return;
   if(e.key.length===1){ const u=norm(e.key).toUpperCase(); if(/^[A-Z]$/.test(u)){ e.preventDefault(); Pendu.press(u); } }
 });
+
+
+/* ---------- Jeux de plateau : outils communs ---------- */
+const BOARD_GAMES=["morpion","p4","navale"];
+function segBind(id, key, def, onChange){
+  const el=$(id); let val=lsGet(key,def);
+  const paint=()=>el.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===String(val))));
+  el.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b || b.disabled) return; b.blur(); val=b.dataset.v; lsSet(key,val); paint(); onChange(val); });
+  paint();
+  return { get:()=>String(val), el };
+}
+function bgStats(key){ return Object.assign({w:0,l:0,d:0,s:0}, lsGet(key,{})); }
+function bgRecord(key, res){ const s=bgStats(key); if(res==="w"){ s.w++; s.s++; } else if(res==="l"){ s.l++; s.s=0; } else { s.d++; } lsSet(key,s); return s; }
+function bgPaint(prefix, key){ const s=bgStats(key); $(prefix+"W").textContent=s.w; $(prefix+"L").textContent=s.l; if($(prefix+"D")) $(prefix+"D").textContent=s.d; $(prefix+"S").textContent=s.s; }
+const pickRandom = a => a[Math.floor(Math.random()*a.length)];
+
+/* ---------- Morpion ---------- */
+const TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const Morpion = {
+  st:null, games:0,
+  winner(b){ for(const L of TTT_LINES){ const [a,c,d]=L; if(b[a] && b[a]===b[c] && b[a]===b[d]) return {p:b[a], line:L}; } return b.every(Boolean) ? {p:"nul"} : null; },
+  minimax(b, me, turn){
+    const w=this.winner(b);
+    if(w) return w.p==="nul" ? 0 : (w.p===me ? 10 : -10);
+    const scores=[];
+    for(let i=0;i<9;i++) if(!b[i]){ b[i]=turn; scores.push(this.minimax(b, me, turn==="X"?"O":"X")); b[i]=""; }
+    return turn===me ? Math.max(...scores)-0.1 : Math.min(...scores)+0.1;
+  },
+  aiMove(){
+    const st=this.st, b=st.b, free=b.map((v,i)=>v?null:i).filter(i=>i!==null);
+    const lvl=Number(this.lvl.get());
+    if(lvl===1 || (lvl===2 && Math.random()<0.45)) return pickRandom(free);
+    let best=-Infinity, moves=[];
+    for(const i of free){ b[i]="O"; const sc=this.minimax(b,"O","X"); b[i]=""; if(sc>best+1e-9){ best=sc; moves=[i]; } else if(Math.abs(sc-best)<1e-9) moves.push(i); }
+    return pickRandom(moves);
+  },
+  init(){
+    if(this.mode) return;
+    this.mode=segBind("moMode","caviarde.mo.mode","ia",()=>{ this.paintOpts(); this.newGame(); });
+    this.lvl=segBind("moLvl","caviarde.mo.lvl","2",()=>this.newGame());
+    $("moNew").addEventListener("click",()=>this.newGame());
+    $("moBoard").addEventListener("click",e=>{ const c=e.target.closest("button"); if(c) this.play(Number(c.dataset.i)); });
+    this.paintOpts();
+  },
+  paintOpts(){ $("moLvl").querySelectorAll("button").forEach(b=>b.disabled=this.mode.get()!=="ia"); },
+  boot(){ this.init(); if(!this.st) this.newGame(); else this.render(); },
+  newGame(){
+    const vsIA=this.mode.get()==="ia";
+    const aiStarts = vsIA && (this.games++ % 2===1);
+    this.st={ b:Array(9).fill(""), turn:"X", over:null, vsIA, human:"X", aiStarts, busy:false };
+    if(aiStarts){ this.st.human="O"; this.st.turn="X"; }
+    this.msg(); this.render();
+    if(aiStarts) this.aiTurn();
+  },
+  aiSym(){ return this.st.human==="X" ? "O" : "X"; },
+  aiTurn(){
+    const st=this.st; st.busy=true; this.render();
+    setTimeout(()=>{
+      if(this.st!==st || st.over) return;
+      // l'IA calcule comme si elle était « O »
+      const ai=this.aiSym(), swap=v=>v==="X"?"O":v==="O"?"X":v;
+      const saved=st.b; if(ai==="X") st.b=saved.map(swap);
+      const i=this.aiMove(); st.b=saved;
+      st.busy=false; this.place(i);
+    }, 380);
+  },
+  play(i){
+    const st=this.st; if(!st || st.over || st.busy || st.b[i]) return;
+    if(st.vsIA && st.turn!==st.human) return;
+    this.place(i);
+    if(!st.over && st.vsIA) this.aiTurn();
+  },
+  place(i){
+    const st=this.st; st.b[i]=st.turn;
+    const w=this.winner(st.b);
+    if(w){
+      st.over=w;
+      if(st.vsIA){ const res = w.p==="nul" ? "d" : (w.p===st.human ? "w" : "l"); bgRecord("caviarde.mo.stats",res); if(res==="w") fireworks(); }
+      else if(w.p!=="nul") fireworks();
+    } else st.turn = st.turn==="X" ? "O" : "X";
+    this.msg(); this.render();
+  },
+  msg(){
+    const st=this.st, fb=$("moFb");
+    if(st.over){
+      if(st.over.p==="nul") fb.innerHTML="<b>Match nul.</b>";
+      else if(st.vsIA) fb.innerHTML = st.over.p===st.human ? "<b>Gagné !</b> Bien joué." : "<b>Perdu !</b> L'ordinateur a aligné trois symboles.";
+      else fb.innerHTML=`<b>${st.over.p} gagne !</b>`;
+    } else if(st.vsIA) fb.textContent = st.turn===st.human ? `À vous de jouer (vous êtes ${st.human}).` : "L'ordinateur réfléchit…";
+    else fb.textContent=`Au tour de ${st.turn}.`;
+  },
+  render(){
+    const st=this.st; if(!st) return;
+    $("meta").textContent="Morpion"+(st.vsIA?" · contre l'ordinateur":" · à deux");
+    const win=new Set(st.over?.line||[]);
+    $("moBoard").replaceChildren(...st.b.map((v,i)=>{ const c=document.createElement("button"); c.type="button"; c.dataset.i=i; c.textContent=v; c.className=(v==="X"?"x":v==="O"?"o":"")+(win.has(i)?" win":""); c.disabled=!!v || !!st.over || st.busy; c.setAttribute("aria-label", v?`case ${i+1} : ${v}`:`case ${i+1} vide`); return c; }));
+    bgPaint("mo","caviarde.mo.stats");
+  }
+};
+
+/* ---------- Puissance 4 ---------- */
+const C4R=6, C4C=7;
+const P4 = {
+  st:null, games:0,
+  init(){
+    if(this.mode) return;
+    this.mode=segBind("p4Mode","caviarde.p4.mode","ia",()=>{ this.paintOpts(); this.newGame(); });
+    this.lvl=segBind("p4Lvl","caviarde.p4.lvl","2",()=>this.newGame());
+    $("p4New").addEventListener("click",()=>this.newGame());
+    $("p4Board").addEventListener("click",e=>{ const c=e.target.closest(".cell"); if(c) this.play(Number(c.dataset.c)); });
+    document.addEventListener("keydown",e=>{ if(GAME!=="p4" || e.target.closest("input,textarea")) return; const n=Number(e.key); if(n>=1 && n<=7){ e.preventDefault(); this.play(n-1); } });
+    this.paintOpts();
+  },
+  paintOpts(){ $("p4Lvl").querySelectorAll("button").forEach(b=>b.disabled=this.mode.get()!=="ia"); },
+  boot(){ this.init(); if(!this.st) this.newGame(); else this.render(); },
+  newGame(){
+    const vsIA=this.mode.get()==="ia";
+    const aiStarts = vsIA && (this.games++ % 2===1);
+    this.st={ g:Array.from({length:C4R},()=>Array(C4C).fill(0)), turn:1, over:null, vsIA, human: aiStarts?2:1, busy:false, last:null };
+    this.msg(); this.render();
+    if(aiStarts) this.aiTurn();
+  },
+  rowFor(g,c){ for(let r=C4R-1;r>=0;r--) if(!g[r][c]) return r; return -1; },
+  winAt(g,r,c){
+    const p=g[r][c]; if(!p) return null;
+    for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+      const cells=[[r,c]];
+      for(const s of [1,-1]){ let rr=r+dr*s, cc=c+dc*s; while(rr>=0&&rr<C4R&&cc>=0&&cc<C4C&&g[rr][cc]===p){ cells.push([rr,cc]); rr+=dr*s; cc+=dc*s; } }
+      if(cells.length>=4) return cells;
+    }
+    return null;
+  },
+  full(g){ return g[0].every(Boolean); },
+  scoreWindow(w,p){ const o=3-p; const mine=w.filter(x=>x===p).length, theirs=w.filter(x=>x===o).length, empty=w.filter(x=>!x).length;
+    if(mine===4) return 1000; if(mine===3&&empty===1) return 6; if(mine===2&&empty===2) return 2; if(theirs===3&&empty===1) return -8; if(theirs===2&&empty===2) return -1; return 0; },
+  evaluate(g,p){
+    let s=0; for(let r=0;r<C4R;r++) if(g[r][3]===p) s+=3; else if(g[r][3]===3-p) s-=3;
+    for(let r=0;r<C4R;r++) for(let c=0;c<C4C;c++) for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+      const er=r+3*dr, ec=c+3*dc; if(er<0||er>=C4R||ec<0||ec>=C4C) continue;
+      s+=this.scoreWindow([0,1,2,3].map(k=>g[r+k*dr][c+k*dc]),p);
+    }
+    return s;
+  },
+  negamax(g,depth,alpha,beta,p){
+    const order=[3,2,4,1,5,0,6];
+    if(this.full(g)) return 0;
+    if(depth===0) return this.evaluate(g,p);
+    let best=-Infinity;
+    for(const c of order){ const r=this.rowFor(g,c); if(r<0) continue;
+      g[r][c]=p;
+      let v;
+      if(this.winAt(g,r,c)) v=100000+depth; else v=-this.negamax(g,depth-1,-beta,-alpha,3-p);
+      g[r][c]=0;
+      if(v>best) best=v; if(best>alpha) alpha=best; if(alpha>=beta) break;
+    }
+    return best;
+  },
+  aiMove(){
+    const st=this.st, g=st.g, p=3-st.human, lvl=Number(this.lvl.get());
+    const cols=[3,2,4,1,5,0,6].filter(c=>this.rowFor(g,c)>=0);
+    if(lvl===1 && Math.random()<0.5) return pickRandom(cols);
+    const depth = lvl===1 ? 2 : lvl===2 ? 4 : 7;
+    let best=-Infinity, moves=[];
+    for(const c of cols){ const r=this.rowFor(g,c); g[r][c]=p;
+      const v = this.winAt(g,r,c) ? 1e6 : -this.negamax(g,depth-1,-Infinity,Infinity,3-p);
+      g[r][c]=0;
+      if(v>best){ best=v; moves=[c]; } else if(v===best) moves.push(c);
+    }
+    return lvl===3 ? moves[0] : pickRandom(moves);
+  },
+  aiTurn(){
+    const st=this.st; st.busy=true; this.msg(); this.render();
+    setTimeout(()=>{ if(this.st!==st || st.over) return; const c=this.aiMove(); st.busy=false; this.drop(c); }, 420);
+  },
+  play(c){
+    const st=this.st; if(!st || st.over || st.busy) return;
+    if(st.vsIA && st.turn!==st.human) return;
+    if(this.rowFor(st.g,c)<0){ $("p4Fb").textContent="Cette colonne est pleine."; return; }
+    this.drop(c);
+    if(!st.over && st.vsIA) this.aiTurn();
+  },
+  drop(c){
+    const st=this.st, r=this.rowFor(st.g,c); if(r<0) return;
+    st.g[r][c]=st.turn; st.last=[r,c];
+    const w=this.winAt(st.g,r,c);
+    if(w){ st.over={p:st.turn, cells:w}; this.end(st.turn); }
+    else if(this.full(st.g)){ st.over={p:0}; this.end(0); }
+    else st.turn=3-st.turn;
+    this.msg(); this.render();
+  },
+  end(p){
+    const st=this.st;
+    if(st.vsIA){ const res = p===0 ? "d" : (p===st.human ? "w" : "l"); bgRecord("caviarde.p4.stats",res); if(res==="w") fireworks(); }
+    else if(p) fireworks();
+  },
+  name(p){ return p===1 ? '<span class="tok r"></span>Rouge' : '<span class="tok y"></span>Jaune'; },
+  msg(){
+    const st=this.st, fb=$("p4Fb");
+    if(st.over){
+      if(!st.over.p) fb.innerHTML="<b>Match nul</b>, la grille est pleine.";
+      else if(st.vsIA) fb.innerHTML = st.over.p===st.human ? "<b>Gagné !</b> Quatre jetons alignés." : "<b>Perdu !</b> L'ordinateur a aligné quatre jetons.";
+      else fb.innerHTML=`<b>${this.name(st.over.p)} gagne !</b>`;
+    } else if(st.vsIA) fb.innerHTML = st.turn===st.human ? `À vous de jouer (${this.name(st.human)}).` : "L'ordinateur réfléchit…";
+    else fb.innerHTML=`Au tour de ${this.name(st.turn)}.`;
+  },
+  render(){
+    const st=this.st; if(!st) return;
+    $("meta").textContent="Puissance 4"+(st.vsIA?" · contre l'ordinateur":" · à deux");
+    const win=new Set((st.over?.cells||[]).map(([r,c])=>r*C4C+c));
+    const board=$("p4Board"); board.classList.toggle("locked", !!st.over || st.busy);
+    const cells=[];
+    for(let r=0;r<C4R;r++) for(let c=0;c<C4C;c++){
+      const v=st.g[r][c], d=document.createElement("button"); d.type="button"; d.className="cell"+(v===1?" r":v===2?" y":"")+(win.has(r*C4C+c)?" win":"");
+      if(st.last && st.last[0]===r && st.last[1]===c && !d.dataset.done){ d.classList.add("drop"); d.style.setProperty("--d", String(r+1)); }
+      d.dataset.c=c; d.setAttribute("aria-label",`colonne ${c+1}, ligne ${C4R-r}${v?(v===1?" : rouge":" : jaune"):""}`);
+      cells.push(d);
+    }
+    board.replaceChildren(...cells);
+    st.last=null;
+    bgPaint("p4","caviarde.p4.stats");
+  }
+};
+
+/* ---------- Bataille navale ---------- */
+const NV=10, NV_FLEET=[["Porte-avions",5],["Croiseur",4],["Contre-torpilleur",3],["Sous-marin",3],["Torpilleur",2]];
+const Navale = {
+  st:null,
+  init(){
+    if(this.lvl) return;
+    this.lvl=segBind("nvLvl","caviarde.nv.lvl","2",()=>{ if(!this.st || this.st.phase!=="play") this.newGame(); else { $("nvFb").textContent="Le nouveau niveau s'appliquera à la prochaine partie."; } });
+    $("nvShuffle").addEventListener("click",()=>{ if(this.st.phase==="place"){ this.st.mine=this.placeFleet(); this.render(); } });
+    $("nvStart").addEventListener("click",()=>this.start());
+    $("nvNew").addEventListener("click",()=>this.newGame());
+    $("nvEnemy").addEventListener("click",e=>{ const q=e.target.closest(".sq"); if(q) this.fire(Number(q.dataset.i)); });
+  },
+  boot(){ this.init(); if(!this.st) this.newGame(); else this.render(); },
+  placeFleet(){
+    for(let tries=0; tries<500; tries++){
+      const occ=new Int8Array(NV*NV).fill(-1), ships=[]; let ok=true;
+      for(const [name,len] of NV_FLEET){
+        let placed=false;
+        for(let k=0;k<200 && !placed;k++){
+          const h=Math.random()<0.5, r=Math.floor(Math.random()*(h?NV:NV-len+1)), c=Math.floor(Math.random()*(h?NV-len+1:NV));
+          const cells=Array.from({length:len},(_,j)=>h ? r*NV+c+j : (r+j)*NV+c);
+          const clash=cells.some(i=>{ const rr=(i/NV)|0, cc=i%NV; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const r2=rr+dr, c2=cc+dc; if(r2>=0&&r2<NV&&c2>=0&&c2<NV && occ[r2*NV+c2]>=0) return true; } return false; });
+          if(clash) continue;
+          cells.forEach(i=>occ[i]=ships.length); ships.push({name,len,cells,hits:0}); placed=true;
+        }
+        if(!placed){ ok=false; break; }
+      }
+      if(ok) return {ships, occ:Array.from(occ), shots:{}};
+    }
+  },
+  newGame(){
+    this.st={ phase:"place", mine:this.placeFleet(), enemy:this.placeFleet(), turn:"me", busy:false, ai:{targets:[], hits:[]} };
+    $("nvFb").textContent="Voici votre flotte. Replacez-la si vous voulez, puis commencez.";
+    this.render();
+  },
+  start(){ const st=this.st; if(st.phase!=="place") return; st.phase="play"; $("nvFb").textContent="À vous de tirer : touchez une case de la grille ennemie."; this.render(); },
+  shoot(side, i){
+    // renvoie {res:"miss"|"hit"|"sunk", ship}
+    const sh=side.occ[i];
+    if(sh<0){ side.shots[i]="miss"; return {res:"miss"}; }
+    const ship=side.ships[sh]; ship.hits++; side.shots[i]="hit";
+    if(ship.hits===ship.len){ ship.cells.forEach(j=>side.shots[j]="sunk"); return {res:"sunk", ship}; }
+    return {res:"hit", ship};
+  },
+  allSunk(side){ return side.ships.every(s=>s.hits===s.len); },
+  coord(i){ return "ABCDEFGHIJ"[i%NV]+(((i/NV)|0)+1); },
+  fire(i){
+    const st=this.st; if(!st || st.phase!=="play" || st.turn!=="me" || st.busy) return;
+    if(st.enemy.shots[i]){ $("nvFb").textContent="Vous avez déjà tiré sur cette case."; return; }
+    const r=this.shoot(st.enemy,i);
+    let m = r.res==="miss" ? `${this.coord(i)} : à l'eau.` : r.res==="hit" ? `${this.coord(i)} : <b>touché !</b>` : `${this.coord(i)} : <b>${r.ship.name.toLowerCase()} coulé !</b>`;
+    if(this.allSunk(st.enemy)){ st.phase="over"; st.win=true; bgRecord("caviarde.nv.stats","w"); $("nvFb").innerHTML="<b>Victoire !</b> Toute la flotte ennemie est coulée."; fireworks(); this.render(); return; }
+    st.turn="ai"; st.busy=true; $("nvFb").innerHTML=m+" L'ennemi riposte…"; this.render();
+    setTimeout(()=>this.aiFire(m), 650);
+  },
+  aiPick(){
+    const st=this.st, shots=st.mine.shots, lvl=Number(this.lvl.get());
+    const free=i=>i>=0 && i<NV*NV && !shots[i];
+    const nb=i=>{ const r=(i/NV)|0, c=i%NV, out=[]; if(r>0) out.push(i-NV); if(r<NV-1) out.push(i+NV); if(c>0) out.push(i-1); if(c<NV-1) out.push(i+1); return out; };
+    if(lvl>=2){
+      const open=Object.keys(shots).map(Number).filter(i=>shots[i]==="hit");
+      if(open.length){
+        if(open.length>=2){
+          const sameRow=open.every(i=>((i/NV)|0)===((open[0]/NV)|0));
+          const line=open.sort((a,b)=>a-b), step=sameRow?1:NV;
+          const ends=[line[0]-step, line[line.length-1]+step].filter(i=>free(i) && (!sameRow || ((i/NV)|0)===((line[0]/NV)|0)));
+          if(ends.length) return pickRandom(ends);
+        }
+        const cand=[...new Set(open.flatMap(nb))].filter(free);
+        if(cand.length) return pickRandom(cand);
+      }
+    }
+    let pool=[...Array(NV*NV).keys()].filter(free);
+    if(lvl>=2){
+      // éviter les cases collées à un bateau déjà coulé (les bateaux ne se touchent pas)
+      const sunkAdj=new Set(); Object.keys(shots).map(Number).filter(i=>shots[i]==="sunk").forEach(i=>{ const r=(i/NV)|0,c=i%NV; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const r2=r+dr,c2=c+dc; if(r2>=0&&r2<NV&&c2>=0&&c2<NV) sunkAdj.add(r2*NV+c2); } });
+      const p2=pool.filter(i=>!sunkAdj.has(i)); if(p2.length) pool=p2;
+    }
+    if(lvl===3){
+      // densité : cases où les bateaux restants peuvent encore tenir
+      const left=st.mine.ships.filter(s=>s.hits<s.len).map(s=>s.len), dens=new Map();
+      for(const len of left) for(let r=0;r<NV;r++) for(let c=0;c<NV;c++) for(const h of [true,false]){
+        const cells=Array.from({length:len},(_,j)=>h?[r,c+j]:[r+j,c]);
+        if(cells.some(([rr,cc])=>rr>=NV||cc>=NV)) continue;
+        const ids=cells.map(([rr,cc])=>rr*NV+cc);
+        if(ids.some(i=>shots[i])) continue;
+        ids.forEach(i=>dens.set(i,(dens.get(i)||0)+1));
+      }
+      let best=-1, bestCells=[]; for(const i of pool){ const d=dens.get(i)||0; if(d>best){ best=d; bestCells=[i]; } else if(d===best) bestCells.push(i); }
+      if(bestCells.length) return pickRandom(bestCells);
+    }
+    if(lvl===2){ const par=pool.filter(i=>(((i/NV)|0)+i%NV)%2===0); if(par.length) pool=par; }
+    return pickRandom(pool);
+  },
+  aiFire(prev){
+    const st=this.st; if(st.phase!=="play") return;
+    const i=this.aiPick(), r=this.shoot(st.mine,i);
+    const m = r.res==="miss" ? `L'ennemi tire en ${this.coord(i)} : à l'eau.` : r.res==="hit" ? `L'ennemi tire en ${this.coord(i)} : <b>touché</b>.` : `L'ennemi tire en ${this.coord(i)} : <b>votre ${r.ship.name.toLowerCase()} est coulé</b>.`;
+    st.busy=false;
+    if(this.allSunk(st.mine)){ st.phase="over"; st.win=false; bgRecord("caviarde.nv.stats","l"); $("nvFb").innerHTML="<b>Défaite…</b> Votre flotte est entièrement coulée."; this.render(); return; }
+    st.turn="me"; $("nvFb").innerHTML=prev+"<br>"+m+" À vous."; this.render();
+  },
+  grid(el, side, showShips, clickable){
+    const sq=[];
+    for(let i=0;i<NV*NV;i++){
+      const b=document.createElement(clickable?"button":"div"); if(clickable){ b.type="button"; b.setAttribute("aria-label",this.coord(i)); }
+      b.className="sq"; b.dataset.i=i;
+      const s=side.shots[i];
+      if(s) b.classList.add(s);
+      else if((showShips || this.st.phase==="over") && side.occ[i]>=0) b.classList.add("ship");
+      sq.push(b);
+    }
+    el.replaceChildren(...sq);
+  },
+  render(){
+    const st=this.st; if(!st) return;
+    $("meta").textContent="Bataille navale"+(st.phase==="play"?(st.turn==="me"?" · à vous de tirer":" · l'ennemi tire"):"");
+    this.grid($("nvEnemy"), st.enemy, false, true);
+    this.grid($("nvMine"), st.mine, true, false);
+    $("nvEnemy").classList.toggle("locked", st.phase!=="play" || st.turn!=="me");
+    const fleet=(el,side)=>el.replaceChildren(...side.ships.map(s=>{ const li=document.createElement("li"); li.textContent=`${s.name} (${s.len})`; if(s.hits===s.len) li.className="sunk"; return li; }));
+    fleet($("nvEnemyFleet"), st.enemy);
+    const left=side=>side.ships.filter(s=>s.hits<s.len).length;
+    $("nvEnemyLeft").textContent=`${left(st.enemy)}/5 à flot`; $("nvMyLeft").textContent=`${left(st.mine)}/5 à flot`;
+    $("nvPlaceBar").hidden = st.phase!=="place";
+    $("nvNew").hidden = st.phase==="place";
+    $("nvNew").textContent = st.phase==="over" ? "Rejouer" : "Abandonner et recommencer";
+    bgPaint("nv","caviarde.nv.stats");
+  }
+};
 
 /* ---------- Indices ---------- */
 function hintArticle(){
