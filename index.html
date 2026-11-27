@@ -418,6 +418,14 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 #nvEnemy.locked .sq{cursor:default}
 #nvEnemy .sq:not(.miss):not(.hit):not(.sunk):hover{background:#7DB3E2}
 .mine .sea{max-width:24rem}
+.navgrids.placing .mine{order:-1}
+.navgrids.placing .mine .sea{max-width:26rem;touch-action:none;cursor:grab}
+.navgrids.placing .navside:not(.mine){opacity:.45;pointer-events:none}
+.sea .sq.sel{background:#2343B0;box-shadow:inset 0 0 0 2px #FFFFFF}
+.sea .sq.ghost{background:#56606A;opacity:.35}
+.sea .sq.prev{background:#2E9E6A}
+.sea .sq.prevbad{background:#D9472B}
+
 @media (max-width:819px){.mine .sea{max-width:16rem;margin-inline:auto}}
 .fleet{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.88rem;color:var(--ink-2)}
 .fleet li.sunk{text-decoration:line-through;color:var(--heat3)}
@@ -672,7 +680,7 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
     <section class="navside mine">
       <h3>Votre flotte <span id="nvMyLeft"></span></h3>
       <div class="sea" id="nvMine" aria-label="Votre grille"></div>
-      <div class="lgactions" id="nvPlaceBar"><button class="btn" type="button" id="nvShuffle">Replacer mes bateaux</button><button class="btn primary" type="button" id="nvStart">Commencer</button></div>
+      <div class="lgactions" id="nvPlaceBar"><button class="btn" type="button" id="nvShuffle">Placer au hasard</button><button class="btn primary" type="button" id="nvStart">Commencer</button></div>
     </section>
   </div>
   <div class="lgactions"><button class="btn primary" type="button" id="nvNew" hidden>Nouvelle partie</button></div>
@@ -3132,7 +3140,8 @@ const Navale = {
   init(){
     if(this.lvl) return;
     this.lvl=segBind("nvLvl","caviarde.nv.lvl","2",()=>{ if(!this.st || this.st.phase!=="play") this.newGame(); else { $("nvFb").textContent="Le nouveau niveau s'appliquera à la prochaine partie."; } });
-    $("nvShuffle").addEventListener("click",()=>{ if(this.st.phase==="place"){ this.st.mine=this.placeFleet(); this.render(); } });
+    $("nvShuffle").addEventListener("click",()=>{ if(this.st.phase==="place"){ this.st.mine=this.placeFleet(); this.st.sel=null; this.render(); } });
+    this.bindPlacement();
     $("nvStart").addEventListener("click",()=>this.start());
     $("nvNew").addEventListener("click",()=>this.newGame());
     $("nvEnemy").addEventListener("click",e=>{ const q=e.target.closest(".sq"); if(q) this.fire(Number(q.dataset.i)); });
@@ -3155,12 +3164,83 @@ const Navale = {
       if(ok) return {ships, occ:Array.from(occ), shots:{}};
     }
   },
+  /* --- placement manuel : glisser pour déplacer, toucher deux fois pour pivoter --- */
+  shipCells(len, r, c, h){ return Array.from({length:len},(_,j)=> h ? [r,c+j] : [r+j,c]); },
+  tryPlace(side, k, r, c, h){
+    const ship=side.ships[k], rc=this.shipCells(ship.len,r,c,h);
+    if(rc.some(([rr,cc])=>rr<0||cc<0||rr>=NV||cc>=NV)) return null;
+    const ids=rc.map(([rr,cc])=>rr*NV+cc);
+    for(const [rr,cc] of rc) for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+      const r2=rr+dr, c2=cc+dc; if(r2<0||c2<0||r2>=NV||c2>=NV) continue;
+      const o=side.occ[r2*NV+c2]; if(o>=0 && o!==k) return null;
+    }
+    return ids;
+  },
+  applyPlace(side, k, ids){
+    const ship=side.ships[k];
+    ship.cells.forEach(i=>side.occ[i]=-1);
+    ship.cells=ids; ids.forEach(i=>side.occ[i]=k);
+  },
+  isH(ship){ return ship.cells.length<2 || ship.cells[1]-ship.cells[0]===1; },
+  cellAt(x,y){ const el=document.elementFromPoint(x,y); const q=el && el.closest && el.closest("#nvMine .sq"); return q ? Number(q.dataset.i) : -1; },
+  bindPlacement(){
+    const g=$("nvMine");
+    g.addEventListener("pointerdown",e=>{
+      const st=this.st; if(!st || st.phase!=="place") return;
+      const i=this.cellAt(e.clientX,e.clientY); if(i<0) return;
+      const k=st.mine.occ[i];
+      if(k>=0){
+        e.preventDefault();
+        st.drag={k, off:st.mine.ships[k].cells.indexOf(i), start:i, moved:false, prev:null};
+        try{ g.setPointerCapture(e.pointerId); }catch(_){}
+      }else if(st.sel!=null){
+        const ship=st.mine.ships[st.sel], h=this.isH(ship);
+        const ids=this.tryPlace(st.mine, st.sel, (i/NV)|0, i%NV, h);
+        if(ids){ this.applyPlace(st.mine, st.sel, ids); $("nvFb").textContent=`${ship.name} déplacé.`; }
+        else $("nvFb").textContent="Emplacement impossible : le bateau doit rester dans la grille et ne toucher aucun autre bateau.";
+        this.render();
+      }
+    });
+    g.addEventListener("pointermove",e=>{
+      const st=this.st, d=st && st.drag; if(!d) return;
+      const i=this.cellAt(e.clientX,e.clientY); if(i<0) return;
+      if(i!==d.start) d.moved=true;
+      if(!d.moved) return;
+      const ship=st.mine.ships[d.k], h=this.isH(ship), r=(i/NV)|0, c=i%NV;
+      const ar = h ? r : r-d.off, ac = h ? c-d.off : c;
+      const ids=this.tryPlace(st.mine, d.k, ar, ac, h);
+      const raw=this.shipCells(ship.len, ar, ac, h).filter(([rr,cc])=>rr>=0&&cc>=0&&rr<NV&&cc<NV).map(([rr,cc])=>rr*NV+cc);
+      d.prev={ids: ids||raw, ok:!!ids};
+      this.render();
+    });
+    const end=e=>{
+      const st=this.st, d=st && st.drag; if(!d) return;
+      st.drag=null;
+      const ship=st.mine.ships[d.k];
+      if(d.moved){
+        if(d.prev && d.prev.ok){ this.applyPlace(st.mine, d.k, d.prev.ids); st.sel=d.k; $("nvFb").textContent=`${ship.name} déplacé. Touchez-le encore pour le faire pivoter.`; }
+        else $("nvFb").textContent="Emplacement impossible : le bateau doit rester dans la grille et ne toucher aucun autre bateau.";
+      }else if(st.sel===d.k){
+        // pivoter autour de la case touchée
+        const h=!this.isH(ship), i=d.start, r=(i/NV)|0, c=i%NV;
+        const tries = h ? [[r,c-d.off],[r,c-ship.len+1],[r,c]] : [[r-d.off,c],[r-ship.len+1,c],[r,c]];
+        let ids=null; for(const [ar,ac] of tries){ ids=this.tryPlace(st.mine, d.k, ar, ac, h); if(ids) break; }
+        if(ids){ this.applyPlace(st.mine, d.k, ids); $("nvFb").textContent=`${ship.name} pivoté.`; }
+        else $("nvFb").textContent="Pas la place de le faire pivoter ici. Déplacez-le d'abord.";
+      }else{
+        st.sel=d.k; $("nvFb").textContent=`${ship.name} sélectionné : glissez-le, touchez une case vide pour l'y envoyer, ou touchez-le encore pour le faire pivoter.`;
+      }
+      this.render();
+    };
+    g.addEventListener("pointerup",end);
+    g.addEventListener("pointercancel",e=>{ if(this.st){ this.st.drag=null; this.render(); } });
+  },
   newGame(){
-    this.st={ phase:"place", mine:this.placeFleet(), enemy:this.placeFleet(), turn:"me", busy:false, ai:{targets:[], hits:[]} };
-    $("nvFb").textContent="Voici votre flotte. Replacez-la si vous voulez, puis commencez.";
+    this.st={ phase:"place", mine:this.placeFleet(), enemy:this.placeFleet(), turn:"me", busy:false, ai:{targets:[], hits:[]}, sel:null, drag:null };
+    $("nvFb").textContent="Placez votre flotte : glissez un bateau pour le déplacer, touchez-le deux fois pour le faire pivoter. Puis commencez.";
     this.render();
   },
-  start(){ const st=this.st; if(st.phase!=="place") return; st.phase="play"; $("nvFb").textContent="À vous de tirer : touchez une case de la grille ennemie."; this.render(); },
+  start(){ const st=this.st; if(st.phase!=="place") return; st.phase="play"; st.sel=null; st.drag=null; $("nvFb").textContent="À vous de tirer : touchez une case de la grille ennemie."; this.render(); },
   shoot(side, i){
     // renvoie {res:"miss"|"hit"|"sunk", ship}
     const sh=side.occ[i];
@@ -3235,6 +3315,11 @@ const Navale = {
       const s=side.shots[i];
       if(s) b.classList.add(s);
       else if((showShips || this.st.phase==="over") && side.occ[i]>=0) b.classList.add("ship");
+      if(showShips && this.st.phase==="place"){
+        const d=this.st.drag, k=side.occ[i];
+        if(d && d.prev){ if(k===d.k) b.classList.add("ghost"); if(d.prev.ids.includes(i)) b.classList.add(d.prev.ok?"prev":"prevbad"); }
+        else if(k>=0 && k===this.st.sel) b.classList.add("sel");
+      }
       sq.push(b);
     }
     el.replaceChildren(...sq);
@@ -3250,6 +3335,7 @@ const Navale = {
     const left=side=>side.ships.filter(s=>s.hits<s.len).length;
     $("nvEnemyLeft").textContent=`${left(st.enemy)}/5 à flot`; $("nvMyLeft").textContent=`${left(st.mine)}/5 à flot`;
     $("nvPlaceBar").hidden = st.phase!=="place";
+    document.querySelector(".navgrids").classList.toggle("placing", st.phase==="place");
     $("nvNew").hidden = st.phase==="place";
     $("nvNew").textContent = st.phase==="over" ? "Rejouer" : "Abandonner et recommencer";
     bgPaint("nv","caviarde.nv.stats");
