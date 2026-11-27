@@ -325,8 +325,10 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 .pstats{margin-top:8px}
 @media (max-width:560px){
   .top .wrap .games{display:flex;width:100%;order:3}
-  .top .wrap .games{overflow-x:auto;scrollbar-width:none}
-  .top .wrap .games button{flex:1 0 auto;padding:.55em .45em;font-size:.82rem;white-space:nowrap}
+  .top .wrap .games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--ink)}
+  .top .wrap .games button{padding:.6em .3em;font-size:.84rem;white-space:nowrap;background:var(--paper);border:0}
+  .top .wrap .games button+button{border-left:0}
+  .top .wrap .games button[aria-pressed="true"]{background:var(--pen);color:var(--pen-ink)}
 }
 
 /* Logos */
@@ -336,7 +338,7 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 .lgbox.empty::after{content:"…";font:700 3rem var(--f-mark);color:#9AA3AA}
 .lgbox img{position:absolute;top:12%;left:10%;width:80%;height:76%;object-fit:contain;opacity:0}
 .lgbox img.ready{opacity:1}
-.lgbox img.anim{transition:filter .5s ease}
+.lgbox img.anim{transition:filter .5s ease, transform .5s ease}
 .lglevel{position:absolute;right:10px;bottom:8px;font:500 .72rem var(--f-num);color:#59626A;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px}
 .lglevel:empty{display:none}
 .lgcredit{font:500 .75rem var(--f-num);color:var(--ink-2);text-align:center;min-height:1em}
@@ -349,6 +351,25 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 .lgnext{display:flex;justify-content:center}
 .lgnext:empty{display:none}
 @media (prefers-reduced-motion:reduce){.lgbox img.anim{transition:none}}
+
+/* Pendu */
+.pdwrap{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;padding-block:20px 56px}
+.pdwrap>*{width:100%;max-width:34rem}
+.pdfb{text-align:center}
+.pdstage{display:flex;align-items:center;justify-content:center;gap:18px}
+.pddraw{width:clamp(11rem,52vw,15rem);height:auto;color:var(--ink);overflow:visible}
+.pddraw [data-p]{opacity:0;stroke-dasharray:400;stroke-dashoffset:400}
+.pddraw [data-p].on{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .6s ease}
+.pddraw .done-instant [data-p].on{transition:none}
+.pddraw.lost{color:var(--heat3)}
+.pddraw.won [data-p].on{opacity:.35}
+.pdword{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.pdword span{width:clamp(1.7rem,8vw,2.5rem);height:clamp(2.2rem,10vw,3rem);display:grid;place-items:center;border-bottom:3px solid var(--ink);font:700 clamp(1.3rem,6vw,2rem)/1 var(--f-mark);color:var(--ink)}
+.pdword span.miss{color:var(--heat3)}
+.pdword span.hinted{color:var(--pen)}
+.pdwrong{text-align:center;font:500 .95rem var(--f-num);color:var(--ink-2);min-height:1.2em;letter-spacing:.12em}
+.pdwrong s{color:var(--heat3);text-decoration:none}
+@media (prefers-reduced-motion:reduce){.pddraw [data-p].on{transition:none}}
 </style>
 </head>
 <body>
@@ -361,6 +382,7 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
       <button type="button" data-g="lettres" aria-pressed="false">Lettres</button>
       <button type="button" data-g="prix" aria-pressed="false">Juste prix</button>
       <button type="button" data-g="logos" aria-pressed="false">Logos</button>
+      <button type="button" data-g="pendu" aria-pressed="false">Pendu</button>
     </div>
     <div class="modes" role="group" aria-label="Mode de jeu">
       <button type="button" id="mDaily" aria-pressed="false">Du jour</button>
@@ -540,6 +562,40 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
 </main>
 
 
+
+<main class="wrap pdwrap" id="penduMain" hidden>
+  <div id="pdBanner" hidden></div>
+  <div class="fb pdfb" id="pdFb" aria-live="polite">Trouvez le mot lettre par lettre avant que le dessin soit terminé.</div>
+  <div class="pdstage">
+    <svg class="pddraw" id="pdDraw" viewBox="0 0 200 220" role="img" aria-label="Dessin du pendu">
+      <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path data-p="1" d="M20 205 H120"/>
+        <path data-p="2" d="M50 205 V20"/>
+        <path data-p="3" d="M50 20 H140"/>
+        <path data-p="4" d="M140 20 V48"/>
+        <circle data-p="5" cx="140" cy="66" r="18"/>
+        <path data-p="6" d="M140 84 V138"/>
+        <path data-p="7" d="M140 100 L116 122 M140 100 L164 122"/>
+        <path data-p="8" d="M140 138 L120 172 M140 138 L160 172"/>
+      </g>
+    </svg>
+  </div>
+  <div class="pdword" id="pdWord" aria-label="Mot à trouver"></div>
+  <div class="pdwrong" id="pdWrong"></div>
+  <div class="kb" id="pdKb" aria-label="Clavier"></div>
+  <div class="lgactions"><button class="btn quiet" type="button" id="pdHint">Indice : révéler une lettre</button></div>
+  <section class="sec pstats">
+    <h2><span>Vos parties</span></h2>
+    <dl class="stats stats4">
+      <div><dt>Parties</dt><dd id="pdGames">0</dd></div>
+      <div><dt>Mots trouvés</dt><dd id="pdWins">0</dd></div>
+      <div><dt>Erreurs en moyenne</dt><dd id="pdAvg">–</dd></div>
+      <div><dt>Série du jour</dt><dd id="pdStreak">0</dd></div>
+    </dl>
+    <p class="note">8 erreurs maximum. Les accents ne comptent pas : taper E révèle aussi É, È et Ê. L'indice révèle une lettre mais compte comme une erreur.</p>
+  </section>
+</main>
+
 <main class="wrap lgwrap" id="logosMain" hidden>
   <div id="lgBanner" hidden></div>
   <div class="pdots" id="lgDots"></div>
@@ -570,7 +626,7 @@ html,body,button,input,.h,.lcell,.kb,.kb button,.games,.modes{touch-action:manip
       <div><dt>Essais en moyenne</dt><dd id="lgAvg">–</dd></div>
       <div><dt>Série du jour</dt><dd id="lgStreak">0</dd></div>
     </dl>
-    <p class="note">Le logo apparaît flouté, puis se précise à chaque erreur ou « Je ne sais pas » (6 essais). Les logos viennent de Wikimedia Commons ; les marques citées appartiennent à leurs propriétaires et ne sont pas associées à ce jeu.</p>
+    <p class="note">Le texte du logo est effacé automatiquement : seul le symbole s'affiche, d'abord en gros plan, puis le zoom recule à chaque erreur ou « Je ne sais pas » (6 essais). Le logo complet s'affiche à la fin. Les logos viennent de Wikimedia Commons ; les marques citées appartiennent à leurs propriétaires et ne sont pas associées à ce jeu.</p>
   </section>
 </main>
 
@@ -802,7 +858,7 @@ async function loadDaily(){
   startArticle(art);
   if(offline) feedback('<span class="warnline">Wikipédia est injoignable : l\'article du jour de secours est affiché. Rechargez la page plus tard pour le vrai.</span>');
 }
-const GAMES=["article","chaud","lettres","prix","logos"];
+const GAMES=["article","chaud","lettres","prix","logos","pendu"];
 let GAME = GAMES.includes(lsGet("caviarde.jeu","article")) ? lsGet("caviarde.jeu","article") : "article";
 const playKey = g => g==="article" ? "caviarde.play" : "caviarde.play."+g;
 const PLAYS = Object.fromEntries(GAMES.map(g=>[g, lsGet(playKey(g),"daily")==="free"?"free":"daily"]));
@@ -816,8 +872,9 @@ function boot(){
   $("lettresMain").hidden = GAME!=="lettres";
   $("prixMain").hidden = GAME!=="prix";
   $("logosMain").hidden = GAME!=="logos";
+  $("penduMain").hidden = GAME!=="pendu";
   $("skip").hidden = GAME!=="article" || !ST || ST.done;
-  if(GAME==="article") bootArticle(); else if(GAME==="chaud") Chaud.boot(); else if(GAME==="prix") Prix.boot(); else if(GAME==="logos") Logos.boot(); else Lettres.boot();
+  if(GAME==="article") bootArticle(); else if(GAME==="chaud") Chaud.boot(); else if(GAME==="prix") Prix.boot(); else if(GAME==="logos") Logos.boot(); else if(GAME==="pendu") Pendu.boot(); else Lettres.boot();
 }
 function bootArticle(){
   $("srcSec").hidden = PLAYS.article==="daily";
@@ -2119,143 +2176,99 @@ $("pHint").addEventListener("click",()=>Prix.hint());
 /* ---------- Devine la marque (logos Wikimedia Commons) ---------- */
 // [nom affiché, catégorie, titre Wikipédia FR, titre Wikipédia EN, autres réponses acceptées…]
 const BRANDS = [
-["Renault","Automobile","Renault","Renault"],
-["Peugeot","Automobile","Peugeot","Peugeot"],
-["Citroën","Automobile","Citroën","Citroën","citroen"],
-["Volkswagen","Automobile","Volkswagen","Volkswagen","vw"],
-["BMW","Automobile","BMW","BMW"],
-["Mercedes-Benz","Automobile","Mercedes-Benz","Mercedes-Benz","mercedes"],
-["Audi","Automobile","Audi","Audi"],
-["Toyota","Automobile","Toyota","Toyota"],
-["Ferrari","Automobile","Ferrari","Ferrari"],
-["Porsche","Automobile","Porsche","Porsche"],
-["Lamborghini","Automobile","Lamborghini","Lamborghini"],
-["Tesla","Automobile","Tesla (entreprise)","Tesla, Inc."],
-["Fiat","Automobile","Fiat","Fiat Automobiles"],
-["Dacia","Automobile","Dacia","Automobile Dacia"],
-["Alfa Romeo","Automobile","Alfa Romeo","Alfa Romeo"],
-["Jeep","Automobile","Jeep","Jeep"],
-["Nissan","Automobile","Nissan","Nissan"],
-["Opel","Automobile","Opel","Opel"],
-["Ford","Automobile","Ford","Ford Motor Company"],
-["Chevrolet","Automobile","Chevrolet","Chevrolet"],
-["Mazda","Automobile","Mazda","Mazda"],
-["Suzuki","Automobile","Suzuki","Suzuki"],
-["Coca-Cola","Boisson","Coca-Cola","Coca-Cola","coca"],
-["Pepsi","Boisson","Pepsi","Pepsi"],
-["Red Bull","Boisson","Red Bull","Red Bull"],
-["Orangina","Boisson","Orangina","Orangina"],
-["Heineken","Boisson","Heineken","Heineken"],
-["Starbucks","Restauration","Starbucks","Starbucks"],
-["McDonald's","Restauration","McDonald's","McDonald's","mcdo","macdo","mc do"],
-["Burger King","Restauration","Burger King","Burger King","bk"],
-["KFC","Restauration","KFC","KFC","kentucky fried chicken"],
-["Subway","Restauration","Subway (restaurant)","Subway (restaurant)"],
-["Domino's","Restauration","Domino's Pizza","Domino's","dominos pizza"],
-["Nutella","Alimentation","Nutella","Nutella"],
-["Danone","Alimentation","Danone","Danone"],
-["Nestlé","Alimentation","Nestlé","Nestlé","nestle"],
-["Haribo","Alimentation","Haribo","Haribo"],
-["Milka","Alimentation","Milka","Milka"],
-["Oreo","Alimentation","Oreo","Oreo"],
-["Kellogg's","Alimentation","Kellogg's","Kellogg's","kelloggs"],
-["Lay's","Alimentation","Lay's","Lay's","lays"],
-["Pringles","Alimentation","Pringles","Pringles"],
-["Lindt","Alimentation","Lindt & Sprüngli","Lindt & Sprüngli"],
-["Apple","Tech","Apple","Apple Inc."],
-["Samsung","Tech","Samsung","Samsung"],
-["Google","Tech","Google","Google"],
-["Microsoft","Tech","Microsoft","Microsoft"],
-["Amazon","Tech","Amazon (entreprise)","Amazon (company)"],
-["Facebook","Réseau social","Facebook","Facebook"],
-["Instagram","Réseau social","Instagram","Instagram"],
-["WhatsApp","Réseau social","WhatsApp","WhatsApp"],
-["Snapchat","Réseau social","Snapchat","Snapchat"],
-["TikTok","Réseau social","TikTok","TikTok"],
-["YouTube","Réseau social","YouTube","YouTube"],
-["Discord","Réseau social","Discord","Discord"],
-["Twitch","Réseau social","Twitch","Twitch (service)"],
-["Netflix","Divertissement","Netflix","Netflix"],
-["Spotify","Divertissement","Spotify","Spotify"],
-["Deezer","Divertissement","Deezer","Deezer"],
-["Disney","Divertissement","The Walt Disney Company","The Walt Disney Company","walt disney"],
-["Pixar","Divertissement","Pixar Animation Studios","Pixar"],
-["Warner Bros.","Divertissement","Warner Bros.","Warner Bros.","warner","warner bros"],
-["Canal+","Divertissement","Canal+","Canal+","canal plus"],
-["TF1","Divertissement","TF1","TF1"],
-["Sony","Tech","Sony","Sony"],
-["Nintendo","Jeu vidéo","Nintendo","Nintendo"],
-["PlayStation","Jeu vidéo","PlayStation","PlayStation"],
-["Xbox","Jeu vidéo","Xbox","Xbox"],
-["Ubisoft","Jeu vidéo","Ubisoft","Ubisoft"],
-["Intel","Tech","Intel","Intel"],
-["Nvidia","Tech","Nvidia","Nvidia"],
-["Huawei","Tech","Huawei","Huawei"],
-["Xiaomi","Tech","Xiaomi","Xiaomi"],
-["Philips","Tech","Philips","Philips"],
-["Uber","Tech","Uber","Uber"],
-["Airbnb","Tech","Airbnb","Airbnb"],
-["Duolingo","Tech","Duolingo","Duolingo"],
-["Wikipédia","Tech","Wikipédia","Wikipedia","wikipedia"],
-["Firefox","Tech","Mozilla Firefox","Firefox","mozilla firefox"],
-["Android","Tech","Android","Android (operating system)"],
-["PayPal","Banque et paiement","PayPal","PayPal"],
-["Visa","Banque et paiement","Visa (entreprise)","Visa Inc."],
-["Mastercard","Banque et paiement","Mastercard","Mastercard"],
-["BNP Paribas","Banque et paiement","BNP Paribas","BNP Paribas","bnp"],
-["Société Générale","Banque et paiement","Société générale","Société Générale","socgen"],
-["Crédit Agricole","Banque et paiement","Crédit agricole","Crédit Agricole"],
-["Nike","Mode et sport","Nike (entreprise)","Nike, Inc."],
-["Adidas","Mode et sport","Adidas","Adidas"],
-["Puma","Mode et sport","Puma (entreprise)","Puma (brand)"],
-["Reebok","Mode et sport","Reebok","Reebok"],
-["Lacoste","Mode et sport","Lacoste (entreprise)","Lacoste"],
-["Le Coq Sportif","Mode et sport","Le Coq sportif","Le Coq Sportif","coq sportif"],
-["Converse","Mode et sport","Converse (entreprise)","Converse (shoe company)"],
-["Vans","Mode et sport","Vans","Vans"],
-["New Balance","Mode et sport","New Balance","New Balance"],
-["The North Face","Mode et sport","The North Face","The North Face","north face"],
-["Zara","Mode et sport","Zara (entreprise)","Zara (retailer)"],
-["H&M","Mode et sport","H&M","H&M","hm","h et m"],
-["Uniqlo","Mode et sport","Uniqlo","Uniqlo"],
-["Levi's","Mode et sport","Levi Strauss & Co.","Levi Strauss & Co.","levis","levi strauss"],
-["Chanel","Luxe","Chanel","Chanel"],
-["Louis Vuitton","Luxe","Louis Vuitton (entreprise)","Louis Vuitton","lv","vuitton"],
-["Gucci","Luxe","Gucci","Gucci"],
-["Dior","Luxe","Christian Dior (entreprise)","Dior","christian dior"],
-["Rolex","Luxe","Rolex","Rolex"],
-["Ray-Ban","Mode et sport","Ray-Ban","Ray-Ban","rayban"],
-["Decathlon","Commerce","Decathlon (entreprise)","Decathlon S.A."],
-["Carrefour","Commerce","Carrefour (entreprise)","Carrefour"],
-["E.Leclerc","Commerce","E.Leclerc","E.Leclerc","leclerc"],
-["Auchan","Commerce","Auchan","Auchan"],
-["Lidl","Commerce","Lidl","Lidl"],
-["Intermarché","Commerce","Intermarché","Intermarché","intermarche"],
-["Monoprix","Commerce","Monoprix","Monoprix"],
-["Fnac","Commerce","Fnac","Fnac"],
-["Darty","Commerce","Darty","Darty"],
-["Ikea","Commerce","IKEA","IKEA"],
-["Leroy Merlin","Commerce","Leroy Merlin","Leroy Merlin"],
-["Sephora","Commerce","Sephora","Sephora"],
-["SNCF","Transport","Société nationale SNCF","SNCF"],
-["RATP","Transport","Régie autonome des transports parisiens","RATP Group"],
-["Air France","Transport","Air France","Air France"],
-["Ryanair","Transport","Ryanair","Ryanair"],
-["easyJet","Transport","EasyJet","EasyJet"],
-["Airbus","Transport","Airbus","Airbus"],
-["La Poste","Services","La Poste (entreprise française)","La Poste (France)","poste"],
-["Orange","Services","Orange (entreprise)","Orange S.A."],
-["SFR","Services","SFR","SFR"],
-["Bouygues Telecom","Services","Bouygues Telecom","Bouygues Telecom","bouygues"],
-["TotalEnergies","Énergie","TotalEnergies","TotalEnergies","total"],
-["Shell","Énergie","Shell (entreprise)","Shell plc"],
-["Michelin","Industrie","Michelin","Michelin"],
-["L'Oréal","Beauté","L'Oréal","L'Oréal","loreal"],
-["Bic","Industrie","Société Bic","Bic (company)"],
-["Lego","Jouets","Lego","Lego"],
-["Playmobil","Jouets","Playmobil","Playmobil"]
+["Renault", "Automobile", "Renault", "Renault"],
+["Peugeot", "Automobile", "Peugeot", "Peugeot"],
+["Citroën", "Automobile", "Citroën", "Citroën", "citroen"],
+["Volkswagen", "Automobile", "Volkswagen", "Volkswagen", "vw"],
+["Mercedes-Benz", "Automobile", "Mercedes-Benz", "Mercedes-Benz", "mercedes"],
+["Audi", "Automobile", "Audi", "Audi"],
+["Toyota", "Automobile", "Toyota", "Toyota"],
+["Ferrari", "Automobile", "Ferrari", "Ferrari"],
+["Lamborghini", "Automobile", "Lamborghini", "Lamborghini"],
+["Porsche", "Automobile", "Porsche", "Porsche"],
+["Tesla", "Automobile", "Tesla (entreprise)", "Tesla, Inc."],
+["Mitsubishi", "Automobile", "Mitsubishi Motors", "Mitsubishi Motors"],
+["Hyundai", "Automobile", "Hyundai Motor Company", "Hyundai Motor Company"],
+["Chevrolet", "Automobile", "Chevrolet", "Chevrolet"],
+["Mazda", "Automobile", "Mazda", "Mazda"],
+["Suzuki", "Automobile", "Suzuki", "Suzuki"],
+["Opel", "Automobile", "Opel", "Opel"],
+["Subaru", "Automobile", "Subaru", "Subaru"],
+["Honda", "Automobile", "Honda", "Honda"],
+["Škoda", "Automobile", "Škoda Auto", "Škoda Auto", "skoda"],
+["SEAT", "Automobile", "SEAT", "SEAT"],
+["Lexus", "Automobile", "Lexus", "Lexus"],
+["McDonald's", "Restauration", "McDonald's", "McDonald's", "mcdo", "macdo", "mc do"],
+["Starbucks", "Restauration", "Starbucks", "Starbucks"],
+["KFC", "Restauration", "KFC", "KFC", "kentucky fried chicken"],
+["Domino's", "Restauration", "Domino's Pizza", "Domino's", "dominos pizza"],
+["Red Bull", "Boisson", "Red Bull", "Red Bull"],
+["Pepsi", "Boisson", "Pepsi", "Pepsi"],
+["Danone", "Alimentation", "Danone", "Danone"],
+["Nestlé", "Alimentation", "Nestlé", "Nestlé", "nestle"],
+["Pringles", "Alimentation", "Pringles", "Pringles"],
+["Apple", "Tech", "Apple", "Apple Inc."],
+["Microsoft", "Tech", "Microsoft", "Microsoft"],
+["Amazon", "Tech", "Amazon (entreprise)", "Amazon (company)"],
+["Windows", "Tech", "Microsoft Windows", "Microsoft Windows"],
+["Chrome", "Tech", "Google Chrome", "Google Chrome", "google chrome"],
+["Firefox", "Tech", "Mozilla Firefox", "Firefox", "mozilla firefox"],
+["Safari", "Tech", "Safari (navigateur web)", "Safari (web browser)"],
+["Android", "Tech", "Android", "Android (operating system)"],
+["Gmail", "Tech", "Gmail", "Gmail"],
+["Wikipédia", "Tech", "Wikipédia", "Wikipedia", "wikipedia"],
+["Airbnb", "Tech", "Airbnb", "Airbnb"],
+["Nvidia", "Tech", "Nvidia", "Nvidia"],
+["Huawei", "Tech", "Huawei", "Huawei"],
+["Ubisoft", "Jeu vidéo", "Ubisoft", "Ubisoft"],
+["PlayStation", "Jeu vidéo", "PlayStation", "PlayStation"],
+["Xbox", "Jeu vidéo", "Xbox", "Xbox"],
+["Facebook", "Réseau social", "Facebook", "Facebook"],
+["Instagram", "Réseau social", "Instagram", "Instagram"],
+["WhatsApp", "Réseau social", "WhatsApp", "WhatsApp"],
+["Snapchat", "Réseau social", "Snapchat", "Snapchat"],
+["TikTok", "Réseau social", "TikTok", "TikTok"],
+["YouTube", "Réseau social", "YouTube", "YouTube"],
+["Discord", "Réseau social", "Discord", "Discord"],
+["Twitch", "Réseau social", "Twitch", "Twitch (service)"],
+["Telegram", "Réseau social", "Telegram (application)", "Telegram (software)"],
+["Pinterest", "Réseau social", "Pinterest", "Pinterest"],
+["LinkedIn", "Réseau social", "LinkedIn", "LinkedIn"],
+["Reddit", "Réseau social", "Reddit", "Reddit"],
+["Spotify", "Divertissement", "Spotify", "Spotify"],
+["Shazam", "Divertissement", "Shazam (application)", "Shazam (application)"],
+["PayPal", "Banque et paiement", "PayPal", "PayPal"],
+["Mastercard", "Banque et paiement", "Mastercard", "Mastercard"],
+["BNP Paribas", "Banque et paiement", "BNP Paribas", "BNP Paribas", "bnp"],
+["Société Générale", "Banque et paiement", "Société générale", "Société Générale", "socgen"],
+["Crédit Agricole", "Banque et paiement", "Crédit agricole", "Crédit Agricole"],
+["Nike", "Mode et sport", "Nike (entreprise)", "Nike, Inc."],
+["Adidas", "Mode et sport", "Adidas", "Adidas"],
+["Puma", "Mode et sport", "Puma (entreprise)", "Puma (brand)"],
+["Reebok", "Mode et sport", "Reebok", "Reebok"],
+["Lacoste", "Mode et sport", "Lacoste (entreprise)", "Lacoste"],
+["Le Coq Sportif", "Mode et sport", "Le Coq sportif", "Le Coq Sportif", "coq sportif"],
+["Converse", "Mode et sport", "Converse (entreprise)", "Converse (shoe company)"],
+["Jordan", "Mode et sport", "Air Jordan", "Air Jordan", "air jordan"],
+["Under Armour", "Mode et sport", "Under Armour", "Under Armour"],
+["Chanel", "Luxe", "Chanel", "Chanel"],
+["Gucci", "Luxe", "Gucci", "Gucci"],
+["Rolex", "Luxe", "Rolex", "Rolex"],
+["Carrefour", "Commerce", "Carrefour (entreprise)", "Carrefour"],
+["E.Leclerc", "Commerce", "E.Leclerc", "E.Leclerc", "leclerc"],
+["Auchan", "Commerce", "Auchan", "Auchan"],
+["Decathlon", "Commerce", "Decathlon (entreprise)", "Decathlon S.A."],
+["RATP", "Transport", "Régie autonome des transports parisiens", "RATP Group"],
+["Ryanair", "Transport", "Ryanair", "Ryanair"],
+["La Poste", "Services", "La Poste (entreprise française)", "La Poste (France)", "poste"],
+["TotalEnergies", "Énergie", "TotalEnergies", "TotalEnergies", "total"],
+["Shell", "Énergie", "Shell (entreprise)", "Shell plc"],
+["BP", "Énergie", "BP", "BP"],
+["Michelin", "Industrie", "Michelin", "Michelin"],
+["Bic", "Industrie", "Société Bic", "Bic (company)"]
 ];
-const BRAND_ORDER = seededShuffle(BRANDS.map((_,i)=>i), 909090);
+const BRAND_ORDER = seededShuffle(BRANDS.map((_,i)=>i), 919191);
+const LOGO_ZOOM=[2.3,1.85,1.5,1.25,1.08,1,1];
 const LOGO_DAY=5, LOGO_TRIES=6, LOGO_BLUR=[26,19,13,8,4,2,0];
 const brandKey = s => norm(String(s)).replace(/[^a-z0-9]/g,"");
 function lev(a,b){ if(Math.abs(a.length-b.length)>1) return 2; const d=Array.from({length:a.length+1},(_,i)=>[i]); for(let j=1;j<=b.length;j++) d[0][j]=j;
@@ -2296,10 +2309,10 @@ const LogoData = {
   map:null,
   init(){
     if(this.map) return;
-    const c=lsGet("caviarde.logos2",null);
+    const c=lsGet("caviarde.logos3",null);
     this.map = (c && Date.now()-c.t < 30*86400000 && c.m) ? c.m : {};
   },
-  save(){ lsSet("caviarde.logos2",{t:Date.now(), m:this.map}); },
+  save(){ lsSet("caviarde.logos3",{t:Date.now(), m:this.map}); },
   async pass(site, col, list){
     const chunks=[]; for(let s=0;s<list.length;s+=40) chunks.push(list.slice(s,s+40));
     await Promise.all(chunks.map(async chunk=>{
@@ -2352,9 +2365,111 @@ const LogoData = {
   }
 };
 
+/* Retire le texte d'un logo : repère les lignes de lettres (petites formes alignées) et les efface, garde le symbole */
+function loadCorsImage(url, ms=8000){
+  return new Promise((res,rej)=>{
+    const im=new Image(); im.crossOrigin="anonymous"; im.referrerPolicy="no-referrer";
+    const t=setTimeout(()=>rej(new Error("timeout")), ms);
+    im.onload=()=>{ clearTimeout(t); res(im); }; im.onerror=()=>{ clearTimeout(t); rej(new Error("load")); };
+    im.src=url;
+  });
+}
+function symbolFromImage(im){
+  const MAX=640, sc=Math.min(1, MAX/Math.max(im.naturalWidth, im.naturalHeight)) || 1;
+  const W=Math.max(1,Math.round(im.naturalWidth*sc)), H=Math.max(1,Math.round(im.naturalHeight*sc));
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const cx=cv.getContext("2d", {willReadFrequently:true}); cx.drawImage(im,0,0,W,H);
+  const data=cx.getImageData(0,0,W,H); // lève une erreur si l'image n'autorise pas l'analyse
+  const px=data.data, N=W*H, ink=new Uint8Array(N);
+  for(let i=0;i<N;i++){ const a=px[i*4+3], r=px[i*4], g=px[i*4+1], b=px[i*4+2]; ink[i]= (a>60 && !(r>232 && g>232 && b>232)) ? 1 : 0; }
+  // composantes connexes (8 voisins)
+  const lab=new Int32Array(N).fill(-1), comps=[], stack=new Int32Array(N);
+  for(let s=0;s<N;s++){
+    if(!ink[s] || lab[s]>=0) continue;
+    const id=comps.length; let sp=0; stack[sp++]=s; lab[s]=id;
+    let x0=W,y0=H,x1=0,y1=0,area=0,sx=0,sy=0;
+    while(sp){ const p=stack[--sp], x=p%W, y=(p/W)|0; area++; sx+=x; sy+=y;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=W||ny>=H) continue; const q=ny*W+nx; if(ink[q] && lab[q]<0){ lab[q]=id; stack[sp++]=q; } }
+    }
+    comps.push({id,x0,y0,x1,y1,area,w:x1-x0+1,h:y1-y0+1,cx:sx/area,cy:sy/area,text:false});
+  }
+  const totalInk=comps.reduce((a,c)=>a+c.area,0); if(!totalInk) return null;
+  const big=comps.filter(c=>c.area>=Math.max(4,totalInk*0.0008));
+  // regrouper les formes en lignes (même hauteur, alignées, proches)
+  const parent=big.map((_,i)=>i), find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  for(let i=0;i<big.length;i++) for(let j=i+1;j<big.length;j++){
+    const a=big[i], b=big[j];
+    const hmin=Math.min(a.h,b.h), hmax=Math.max(a.h,b.h);
+    if(hmax>hmin*2.3) continue;
+    const ov=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)+1; if(ov<0.55*hmin) continue;
+    const gap=Math.max(a.x0,b.x0)-Math.min(a.x1,b.x1); if(gap>1.3*hmax) continue;
+    parent[find(i)]=find(j);
+  }
+  const groups={}; big.forEach((c,i)=>{ (groups[find(i)] ||= []).push(c); });
+  const lines=[];
+  for(const g of Object.values(groups)){
+    if(g.length<3) continue;
+    const x0=Math.min(...g.map(c=>c.x0)), x1=Math.max(...g.map(c=>c.x1)), y0=Math.min(...g.map(c=>c.y0)), y1=Math.max(...g.map(c=>c.y1));
+    const lw=x1-x0+1, lh=y1-y0+1;
+    const hs=g.map(c=>c.h).sort((a,b)=>a-b), med=hs[hs.length>>1];
+    if(lw < 2.2*lh) continue;
+    if(med > H*0.45) continue; // formes trop grandes pour être des lettres
+    g.forEach(c=>c.text=true); lines.push({x0,x1,y0,y1,lh});
+  }
+  // accents, points des i et petites marques collées aux lignes de texte
+  for(const c of comps){ if(c.text) continue;
+    for(const L of lines){ if(c.cx>=L.x0-L.lh*0.3 && c.cx<=L.x1+L.lh*0.3 && c.cy>=L.y0-L.lh*0.9 && c.cy<=L.y1+L.lh*0.5 && c.h<=L.lh*1.05 && c.w<=L.lh*1.6){ c.text=true; break; } }
+  }
+  const textArea=comps.filter(c=>c.text).reduce((a,c)=>a+c.area,0);
+  const keep=comps.filter(c=>!c.text && c.area>=totalInk*0.0008);
+  const keepArea=keep.reduce((a,c)=>a+c.area,0);
+  if(keepArea < totalInk*0.06 || keepArea < 400) return null;          // il ne reste presque rien : logo purement textuel
+  // effacer le texte
+  const isText=new Uint8Array(comps.length); comps.forEach(c=>{ if(c.text) isText[c.id]=1; });
+  if(textArea){
+    for(let i=0;i<N;i++){ const l=lab[i]; if(l>=0 && isText[l]) px[i*4+3]=0; }
+    // bords adoucis des lettres : on nettoie aussi les pixels pâles autour des lignes de texte
+    for(const L of lines){ const m=Math.ceil(L.lh*0.12)+2;
+      for(let y=Math.max(0,L.y0-m); y<=Math.min(H-1,L.y1+m); y++) for(let x=Math.max(0,L.x0-m); x<=Math.min(W-1,L.x1+m); x++){ const i=y*W+x; const l=lab[i]; if(l<0 || isText[l]) px[i*4+3]=0; } }
+    cx.putImageData(data,0,0);
+  }
+  // recadrer sur le symbole
+  const bx0=Math.min(...keep.map(c=>c.x0)), by0=Math.min(...keep.map(c=>c.y0)), bx1=Math.max(...keep.map(c=>c.x1)), by1=Math.max(...keep.map(c=>c.y1));
+  const m=Math.round(Math.max(bx1-bx0,by1-by0)*0.06)+2;
+  const ox=Math.max(0,bx0-m), oy=Math.max(0,by0-m), ow=Math.min(W,bx1+m+1)-ox, oh=Math.min(H,by1+m+1)-oy;
+  const out=document.createElement("canvas"); out.width=ow; out.height=oh;
+  out.getContext("2d").drawImage(cv, ox,oy,ow,oh, 0,0,ow,oh);
+  const fx=keep.reduce((a,c)=>a+c.cx*c.area,0)/keepArea, fy=keep.reduce((a,c)=>a+c.cy*c.area,0)/keepArea;
+  return {src:out.toDataURL("image/png"), fx:(fx-ox)/ow, fy:(fy-oy)/oh, removed:textArea>0};
+}
+
+const Symbols = {
+  cache:{}, cors:true,
+  bad(){ return new Set(lsGet("caviarde.logos3.nosym",[])); },
+  markBad(i){ const b=this.bad(); b.add(i); lsSet("caviarde.logos3.nosym",[...b]); },
+  async get(i){
+    if(this.cache[i]!==undefined) return this.cache[i];
+    const f=LogoData.map[i]; if(!f) return null;
+    const urls=LogoData.urls(f);
+    for(const u of urls.slice(0,2)){
+      try{
+        const im=await loadCorsImage(u);
+        let res;
+        try{ res=symbolFromImage(im); }
+        catch(e){ this.cors=false; this.cache[i]="nocors"; return "nocors"; }
+        this.cache[i]=res; if(!res) this.markBad(i);
+        return res;
+      }catch(e){ /* lien suivant */ }
+    }
+    return null;
+  },
+  usable(i){ return LogoData.has(i) && !this.bad().has(i); }
+};
+
 const Logos = {
   st:null, loading:false,
-  key(){ return PLAYS.logos==="daily" ? "caviarde.logos.daily" : "caviarde.logos.free"; },
+  key(){ return PLAYS.logos==="daily" ? "caviarde.logos3.daily" : "caviarde.logos3.free"; },
   stats(){ return Object.assign({objets:0,trouves:0,essais:0,hist:{},streak:0,lastWin:null}, lsGet("caviarde.logos.stats",{})); },
   dailyCandidates(n){ const L=BRAND_ORDER.length, s=((n-1)*7)%L; return Array.from({length:16},(_,k)=>BRAND_ORDER[(s+k)%L]); },
   async boot(){
@@ -2367,11 +2482,12 @@ const Logos = {
       const d=todayInfo();
       if(saved && saved.daily?.date===d.date && saved.items?.every(i=>LogoData.has(i))) this.load(saved);
       else{
-        this.loading=true; this.showMsg("Chargement des logos du jour…");
+        this.loading=true; this.showMsg("Préparation des logos du jour…");
         const cands=this.dailyCandidates(d.n);
         await LogoData.resolve(cands);
         this.loading=false;
-        const items=cands.filter(i=>LogoData.has(i)).slice(0,LOGO_DAY);
+        const ok=await Promise.all(cands.map(async i=>LogoData.has(i) && !Symbols.bad().has(i) ? (await Symbols.get(i))!==null : false));
+        const items=cands.filter((i,k)=>ok[k]).slice(0,LOGO_DAY);
         if(!items.length){ this.showMsg("Impossible de charger les logos pour le moment (Wikipédia ne répond pas). Réessayez plus tard."); return; }
         this.load(saved && saved.daily?.date===d.date ? saved : {daily:d, items, cur:0, rounds:items.map(()=>({g:[],h:0,done:false,won:false})), over:false});
       }
@@ -2383,27 +2499,31 @@ const Logos = {
   showMsg(t){ $("lgFb").textContent=t; $("lgImg").removeAttribute("src"); $("lgImg").hidden=true; $("lgBox").classList.add("empty"); $("lgDots").hidden=true; },
   async fresh(){
     if(this.loading) return;
-    const played=lsGet("caviarde.logos.played",[]);
+    const played=lsGet("caviarde.logos3.played",[]);
     const today=new Set(this.dailyCandidates(todayInfo().n));
     const okI=i=>!played.includes(i) && !today.has(i) && LogoData.map[i]!=="";
     let pool=BRANDS.map((_,i)=>i).filter(okI);
-    if(!pool.length){ lsSet("caviarde.logos.played",[]); pool=BRANDS.map((_,i)=>i).filter(i=>!today.has(i) && LogoData.map[i]!==""); }
+    if(!pool.length){ lsSet("caviarde.logos3.played",[]); pool=BRANDS.map((_,i)=>i).filter(i=>!today.has(i) && LogoData.map[i]!==""); }
     pool.sort(()=>Math.random()-0.5);
-    let pick=pool.find(i=>LogoData.has(i));
-    if(pick===undefined){
-      this.loading=true; this.showMsg("Chargement du logo…");
-      const cand=pool.slice(0,8);
+    pool=pool.filter(i=>!Symbols.bad().has(i));
+    let pick;
+    this.loading=true; this.showMsg("Préparation du logo…");
+    for(let k=0; k<pool.length && pick===undefined; k+=6){
+      const cand=pool.slice(k,k+6);
       await LogoData.resolve(cand);
-      this.loading=false;
-      pick=cand.find(i=>LogoData.has(i));
+      for(const i of cand){ if(LogoData.has(i) && (await Symbols.get(i))!==null){ pick=i; break; } }
+      if(k>=24) break;
     }
+    this.loading=false;
     if(pick===undefined){ this.showMsg("Impossible de charger un logo pour le moment (Wikipédia ne répond pas). Réessayez plus tard."); return; }
-    played.push(pick); lsSet("caviarde.logos.played",played);
+    played.push(pick); lsSet("caviarde.logos3.played",played);
     this.load({daily:null, items:[pick], cur:0, rounds:[{g:[],h:0,done:false,won:false}], over:false});
     $("lgFb").textContent="Nouveau logo : quelle est cette marque ?";
   },
   load(st){
     this.st=st; this.save();
+    const idx=st.items[st.cur];
+    if(Symbols.cache[idx]===undefined && LogoData.has(idx)){ Symbols.get(idx).then(()=>{ if(this.st===st) this.render(); }); }
     if(!st.over && !st.rounds[st.cur].g.length && !st.rounds[st.cur].h) $("lgFb").textContent = st.daily ? `Logos du jour n°${st.daily.n} : ${LOGO_DAY} marques à reconnaître, ${LOGO_TRIES} essais chacune.` : "Quelle est cette marque ?";
     this.render();
   },
@@ -2466,7 +2586,7 @@ const Logos = {
   },
   next(){
     const st=this.st;
-    if(st.daily){ if(st.cur<st.items.length-1){ st.cur++; this.save(); $("lgFb").textContent=`Logo ${st.cur+1}/${st.items.length} : quelle est cette marque ?`; this.render(); $("lgInput").focus({preventScroll:true}); } }
+    if(st.daily){ if(st.cur<st.items.length-1){ st.cur++; this.save(); $("lgFb").textContent=`Logo ${st.cur+1}/${st.items.length} : quelle est cette marque ?`; const i=st.items[st.cur]; if(Symbols.cache[i]===undefined) Symbols.get(i).then(()=>this.render()); this.render(); $("lgInput").focus({preventScroll:true}); } }
     else { this.fresh().then(()=>$("lgInput").focus({preventScroll:true})); }
   },
   share(box){
@@ -2482,28 +2602,36 @@ const Logos = {
     const dots=$("lgDots"); dots.replaceChildren(); dots.hidden=!st.daily;
     if(st.daily) st.rounds.forEach((x,i)=>{ const s=document.createElement("span"); s.className="pdot"+(x.done?(x.won?" won":" lost"):"")+(i===st.cur?" cur":""); s.textContent=x.done?(x.won?this.used(x):"✕"):(i+1); dots.append(s); });
     const img=$("lgImg"), box=$("lgBox");
-    const used=this.used(r), blur=r.done?0:LOGO_BLUR[Math.min(used,LOGO_BLUR.length-1)];
+    const used=this.used(r), idx=st.items[st.cur];
     box.classList.remove("empty");
-    if(file){
+    const showSrc=(key, src, fallbacks, after)=>{
+      if(img.dataset.key===key){ after&&after(); return; }
+      img.classList.remove("ready","anim"); img.style.transition="";
+      after&&after();
+      img.onload=()=>{ img.classList.add("ready"); requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add("anim"))); };
+      let step=0;
+      img.onerror=()=>{ step++; if(fallbacks && step<fallbacks.length) img.src=fallbacks[step]; else { img.hidden=true; box.classList.add("empty"); $("lgFb").textContent="Ce logo ne se charge pas. Passez au suivant."; } };
+      img.dataset.key=key; img.src=src;
+    };
+    img.hidden=false;
+    const sym=Symbols.cache[idx];
+    if(r.done && file){
+      // logo complet (avec le nom) pour la révélation
       const urls=LogoData.urls(file);
-      if(img.dataset.file!==file){
-        img.classList.remove("ready","anim");
-        img.style.filter=`blur(${blur}px)`;
-        img.onload=()=>{ img.style.filter=`blur(${img.dataset.blur||blur}px)`; img.classList.add("ready"); requestAnimationFrame(()=>requestAnimationFrame(()=>img.classList.add("anim"))); };
-        img.dataset.file=file; img.dataset.step="0"; img.src=urls[0];
-        img.onerror=()=>{
-          const n=Number(img.dataset.step||0)+1;
-          if(n<urls.length){ img.dataset.step=String(n); img.src=urls[n]; }
-          else { img.hidden=true; box.classList.add("empty"); $("lgFb").textContent="Ce logo ne se charge pas. Passez au suivant."; }
-        };
-      }
-      img.hidden=false;
-      // précharger les logos suivants de la série
-      if(st.daily) for(const j of st.items.slice(st.cur+1, st.cur+3)){ const f=LogoData.map[j]; if(f){ const pre=new Image(); pre.referrerPolicy="no-referrer"; pre.src=LogoData.urls(f)[0]; } }
+      showSrc("full:"+file, urls[0], urls, ()=>{ img.style.transform="none"; img.style.filter="none"; });
+      $("lgLevel").textContent="";
+    }else if(sym && sym!=="nocors"){
+      const z=LOGO_ZOOM[Math.min(used,LOGO_ZOOM.length-1)];
+      showSrc("sym:"+idx, sym.src, null, ()=>{ img.style.filter="none"; img.style.transformOrigin=`${(sym.fx*100).toFixed(1)}% ${(sym.fy*100).toFixed(1)}%`; img.style.transform=`scale(${z})`; });
+      $("lgLevel").textContent = z>1 ? `Zoom ×${z.toFixed(1).replace(".",",")}` : "Symbole entier";
+    }else if(file){
+      // repli si le symbole n'a pas pu être isolé : logo flouté
+      const blur=LOGO_BLUR[Math.min(used,LOGO_BLUR.length-1)];
+      const urls=LogoData.urls(file);
+      showSrc("blur:"+file, urls[0], urls, ()=>{ img.style.transform="none"; img.style.filter=`blur(${blur}px)`; });
+      $("lgLevel").textContent=`Netteté ${Math.round(100*(LOGO_BLUR[0]-blur)/LOGO_BLUR[0])} %`;
     }
-    img.dataset.blur=String(blur);
-    img.style.filter = `blur(${blur}px)`;
-    $("lgLevel").textContent = r.done ? "" : `Netteté ${Math.round(100*(LOGO_BLUR[0]-blur)/LOGO_BLUR[0])} %`;
+    if(st.daily) for(const j of st.items.slice(st.cur+1, st.cur+3)) Symbols.get(j);
     $("lgCredit").textContent = r.done && file ? `${b[0]} · logo : Wikimedia Commons` : "";
     const ht=this.hintText(r); $("lgHints").replaceChildren(...ht.map(t=>{ const li=document.createElement("li"); li.textContent=t; return li; })); $("lgHints").hidden=!ht.length;
     const ul=$("lgGuesses"); ul.replaceChildren(...r.g.map(g=>{ const li=document.createElement("li"); li.textContent=g; li.className=brandMatches(g,b)?"ok":"ko"; return li; }), ...Array.from({length:r.p||0},()=>{ const li=document.createElement("li"); li.textContent="je ne sais pas"; li.className="skip"; return li; }));
@@ -2526,6 +2654,126 @@ const Logos = {
 $("lgForm").addEventListener("submit",e=>{ e.preventDefault(); const v=$("lgInput").value; $("lgInput").value=""; Logos.submit(v); });
 $("lgHint").addEventListener("click",()=>Logos.hint());
 $("lgPass").addEventListener("click",()=>Logos.pass());
+
+
+/* ---------- Pendu ---------- */
+const PENDU_MAX=8;
+const PENDU_WORDS=(()=>{ const seen=new Set(), out=[];
+  for(const w of CHAUD_WORDS){ const u=norm(w).toUpperCase(); if(!/^[A-Z]{5,11}$/.test(u) || seen.has(u) || BADWORDS.has(w)) continue; seen.add(u); out.push(w); }
+  return out; })();
+const PENDU_ORDER=seededShuffle(PENDU_WORDS, 313131);
+const Pendu = {
+  st:null,
+  key(){ return PLAYS.pendu==="daily" ? "caviarde.pendu.daily" : "caviarde.pendu.free"; },
+  boot(){
+    $("pdBanner").hidden=true;
+    const saved=lsGet(this.key(),null);
+    if(PLAYS.pendu==="daily"){
+      const d=todayInfo();
+      if(saved && saved.daily?.date===d.date) this.load(saved);
+      else this.load(this.make(atDay(PENDU_ORDER,d.n), d));
+    }else{
+      if(saved && saved.word) this.load(saved); else this.fresh();
+    }
+  },
+  make(orig, daily){ return {orig, word:norm(orig).toUpperCase(), daily, guessed:[], errors:0, hints:[], done:false, won:false}; },
+  fresh(){
+    const played=lsGet("caviarde.pendu.played",[]);
+    const today=atDay(PENDU_ORDER,todayInfo().n);
+    let pool=PENDU_WORDS.filter(w=>!played.includes(w) && w!==today);
+    if(!pool.length){ lsSet("caviarde.pendu.played",[]); pool=PENDU_WORDS.filter(w=>w!==today); }
+    const w=pool[Math.floor(Math.random()*pool.length)];
+    played.push(w); lsSet("caviarde.pendu.played",played.slice(-1500));
+    this.load(this.make(w,null));
+    $("pdFb").textContent=`Nouveau mot de ${w.length} lettres.`;
+  },
+  load(st){
+    this.st=st; this.save();
+    if(!st.done && !st.guessed.length) $("pdFb").textContent = st.daily ? `Pendu du jour n°${st.daily.n} : un mot de ${st.word.length} lettres, le même pour tout le monde.` : `Un mot de ${st.word.length} lettres.`;
+    this.render();
+  },
+  save(){ lsSet(this.key(), this.st); },
+  found(){ const st=this.st; return [...st.word].every(c=>st.guessed.includes(c)); },
+  press(ch){
+    const st=this.st; if(!st || st.done || !/^[A-Z]$/.test(ch)) return;
+    if(st.guessed.includes(ch)){ $("pdFb").textContent=`Vous avez déjà essayé la lettre ${ch}.`; return; }
+    st.guessed.push(ch);
+    if(st.word.includes(ch)){
+      const n=[...st.word].filter(c=>c===ch).length;
+      $("pdFb").textContent = n>1 ? `Oui ! ${n} fois la lettre ${ch}.` : `Oui ! La lettre ${ch} est dans le mot.`;
+    }else{
+      st.errors++;
+      $("pdFb").textContent = `Pas de ${ch}. ${plural(PENDU_MAX-st.errors,"erreur restante","erreurs restantes")}.`;
+    }
+    this.check();
+  },
+  hint(){
+    const st=this.st; if(!st || st.done) return;
+    if(st.errors>=PENDU_MAX-1){ $("pdFb").textContent="Plus assez de vies pour un indice."; return; }
+    const missing=[...new Set([...st.word].filter(c=>!st.guessed.includes(c)))];
+    if(missing.length<=1){ $("pdFb").textContent="Plus d'indice : il ne reste qu'une lettre !"; return; }
+    const ch=missing[Math.floor(Math.random()*missing.length)];
+    st.guessed.push(ch); st.hints.push(ch); st.errors++;
+    $("pdFb").textContent=`Indice : la lettre ${ch}. ${plural(PENDU_MAX-st.errors,"erreur restante","erreurs restantes")}.`;
+    this.check();
+  },
+  check(){
+    const st=this.st;
+    if(this.found()){ st.done=true; st.won=true; }
+    else if(st.errors>=PENDU_MAX){ st.done=true; st.won=false; }
+    if(st.done){
+      recordResult("caviarde.pendu.stats", st.daily, st.won, st.errors);
+      if(st.won){ $("pdFb").innerHTML=`<b>Bravo !</b> Trouvé avec ${plural(st.errors,"erreur")}.`; fireworks(); }
+      else $("pdFb").innerHTML=`Pendu ! Le mot était <b>${esc(st.orig.toUpperCase())}</b>.`;
+    }
+    this.save(); this.render();
+  },
+  share(box){
+    const st=this.st, left=PENDU_MAX-st.errors;
+    const head=st.daily?`Pendu du jour n°${st.daily.n}`:"Pendu";
+    const res=st.won?`trouvé avec ${plural(st.errors,"erreur")}`:"pendu 💀";
+    shareText(`${head} : ${res}${st.hints.length?` (dont ${plural(st.hints.length,"indice")})`:""}\n${"❤️".repeat(left)}${"🖤".repeat(PENDU_MAX-left)}\n${location.origin+location.pathname}`, box);
+  },
+  render(){
+    const st=this.st; if(!st) return;
+    $("meta").textContent=(st.daily?`Pendu du jour n°${st.daily.n}`:"Pendu")+" · "+plural(st.errors,"erreur");
+    const svg=$("pdDraw");
+    svg.querySelectorAll("[data-p]").forEach(el=>el.classList.toggle("on", Number(el.dataset.p)<=st.errors));
+    svg.classList.toggle("lost", st.done && !st.won); svg.classList.toggle("won", st.done && st.won);
+    const origU=st.orig.toUpperCase();
+    $("pdWord").replaceChildren(...[...st.word].map((c,i)=>{
+      const sp=document.createElement("span"); const show=st.guessed.includes(c);
+      if(show || st.done){ sp.textContent = st.done ? origU[i]||c : c; if(!show) sp.className="miss"; else if(st.hints.includes(c)) sp.className="hinted"; }
+      return sp; }));
+    const wrong=st.guessed.filter(c=>!st.word.includes(c));
+    $("pdWrong").innerHTML = wrong.length ? "Lettres absentes : "+wrong.map(c=>`<s>${c}</s>`).join(" ") : "";
+    const kb=$("pdKb"); kb.replaceChildren();
+    for(const line of ["AZERTYUIOP","QSDFGHJKLM","WXCVBN"]){
+      const r=document.createElement("div"); r.className="kbr";
+      for(const ch of line){ const b=document.createElement("button"); b.type="button"; b.tabIndex=-1; b.textContent=ch; b.dataset.k=ch;
+        if(st.guessed.includes(ch)){ b.className=st.word.includes(ch)?"ok":"no"; b.disabled=true; }
+        if(st.done) b.disabled=true; r.append(b); }
+      kb.append(r);
+    }
+    $("pdHint").hidden=st.done;
+    const s=gStats("caviarde.pendu.stats");
+    $("pdGames").textContent=s.games; $("pdWins").textContent=s.wins; $("pdAvg").textContent=s.wins?(s.guessSum/s.wins).toFixed(1).replace(".",","):"–"; $("pdStreak").textContent=s.streak;
+    if(!st.done){ $("pdBanner").hidden=true; return; }
+    endBanner($("pdBanner"),{
+      title: st.won?["Trouvé : ",strongText(origU),"."]:["Le mot était : ",strongText(origU),"."],
+      lines: st.daily?[`Prochain mot du jour (n°${st.daily.n+1}) demain à minuit.`]:[],
+      primary: st.daily?"Jouer en illimité":"Mot suivant",
+      onPrimary: ()=>{ if(st.daily) switchMode("free"); else this.fresh(); },
+      onShare: box=>this.share(box)
+    });
+  }
+};
+$("pdKb").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ b.blur(); Pendu.press(b.dataset.k); } });
+$("pdHint").addEventListener("click",e=>{ e.currentTarget.blur(); Pendu.hint(); });
+document.addEventListener("keydown",e=>{
+  if(GAME!=="pendu" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea")) return;
+  if(e.key.length===1){ const u=norm(e.key).toUpperCase(); if(/^[A-Z]$/.test(u)){ e.preventDefault(); Pendu.press(u); } }
+});
 
 /* ---------- Indices ---------- */
 function hintArticle(){
