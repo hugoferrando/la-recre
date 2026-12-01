@@ -1765,7 +1765,6 @@ const Lettres = {
     const st=this.st, L=st.target.length;
     if(this.cur.length<L){ this.msg(`Il manque des lettres : le mot en fait ${L}.`, true); return; }
     if(!this.valid.has(this.cur)){ this.msg(`« ${this.cur} » n'est pas dans le dictionnaire.`, true); return; }
-    if(st.hard){ const why=this.hardCheck(this.cur); if(why){ this.msg("Mode difficile : "+why, true); return; } }
     st.rows.push(this.cur);
     const guess=this.cur; this.cur=this.start(); this.typedFirst=false;
     const won=guess===st.target, lost=!won && st.rows.length>=MAXTRY;
@@ -1835,7 +1834,7 @@ const Lettres = {
     $("lHint").hidden=st.done || st.hard;
     const pref=this.hardPref();
     document.querySelectorAll(".ldiff .seg button").forEach(b=>b.setAttribute("aria-pressed", String((b.dataset.d==="hard")===pref)));
-    $("lDiffNote").textContent = (pref ? "Pas de première lettre, pas d'indice, et chaque essai doit réutiliser les lettres déjà trouvées." : "Première lettre donnée, indices disponibles.")
+    $("lDiffNote").textContent = (pref ? "Pas de première lettre, pas d'indice, et pas de rappel des lettres bien placées." : "Première lettre donnée, indices disponibles.")
       + (pref!==!!st.hard && !st.done ? ` Ce mot reste en mode ${st.hard?"difficile":"normal"}.` : "");
     const s=gStats("caviarde.lettres.stats");
     $("lGames").textContent=s.games; $("lWins").textContent=s.wins; $("lAvg").textContent=s.wins?(s.guessSum/s.wins).toFixed(1).replace(".",","):"–"; $("lStreak").textContent=s.streak;
